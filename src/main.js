@@ -1,6 +1,10 @@
-// Le chef d'orchestre : garde la carte en cours, réagit aux clics et au clavier,
-// et demande à l'affichage de redessiner après chaque changement.
+// Le chef d'orchestre : passe de la bibliothèque à l'éditeur, garde la carte en cours,
+// réagit aux clics et au clavier, et demande à l'affichage de redessiner.
 // Après chaque changement, la carte est enregistrée dans le navigateur.
+//
+// L'adresse de la page dit quel écran montrer :
+//   .../mapam/              → la bibliothèque
+//   .../mapam/#carte=<id>   → l'éditeur, sur cette carte
 
 import {
   creerCarte,
@@ -16,7 +20,8 @@ import {
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
-import { enregistrerCarte, lireDerniereCarte } from "./enregistrement.js";
+import { enregistrerCarte, lireCarte, listerCartes, supprimerCarte } from "./enregistrement.js";
+import { dessinerBibliotheque } from "./bibliotheque.js";
 
 const svg = document.querySelector("#carte");
 const zone = document.querySelector(".zone-carte");
@@ -25,15 +30,17 @@ const boutonAjouter = document.querySelector("#ajouter-idee");
 const champ = document.querySelector("#champ-texte");
 const boutonAnnuler = document.querySelector("#annuler");
 const boutonRetablir = document.querySelector("#retablir");
+const ecranBibliotheque = document.querySelector("#bibliotheque");
+const ecranEditeur = document.querySelector("#editeur");
 
 // L'état de l'écran : la carte affichée, l'idée sélectionnée,
 // et l'idée dont on est en train d'écrire le texte (ou null).
-// À l'ouverture, on reprend la dernière carte enregistrée, ou on en crée une.
-let carte = lireDerniereCarte(localStorage) ?? creerCarte("Ma carte");
-let idSelectionnee = ideeCentrale(carte).id;
+// (Elles sont remplies par ouvrirCarte, quand on ouvre une carte.)
+let carte = null;
+let idSelectionnee = null;
 let idEnEcriture = null;
-let vue = { x: 0, y: 0, echelle: 1 }; // recalculée par recentrer() au démarrage
-let historique = creerHistorique(carte); // pour Annuler et Rétablir
+let vue = { x: 0, y: 0, echelle: 1 };
+let historique = null; // pour Annuler et Rétablir
 
 // Enregistre la carte, puis la redessine. À appeler après chaque changement.
 // Chaque changement est aussi ajouté à l'historique.
@@ -166,7 +173,7 @@ champ.addEventListener("blur", terminerEcriture);
 // Hors du champ : les raccourcis agissent sur l'idée sélectionnée, seulement
 // quand on est sur la carte (et pas, par exemple, sur le bouton).
 document.addEventListener("keydown", (evenement) => {
-  if (idEnEcriture) return;
+  if (idEnEcriture || ecranEditeur.hidden) return;
 
   // Ctrl+Z (Cmd+Z sur Mac) annule ; Ctrl+Y ou Ctrl+Maj+Z rétablit.
   const ctrl = evenement.ctrlKey || evenement.metaKey;
@@ -298,7 +305,59 @@ document.querySelector("#zoom-plus").addEventListener("click", () => zoomerAuCen
 document.querySelector("#zoom-moins").addEventListener("click", () => zoomerAuCentre(0.8));
 document.querySelector("#recentrer").addEventListener("click", recentrer);
 
-window.addEventListener("resize", afficher);
+window.addEventListener("resize", () => {
+  if (!ecranEditeur.hidden) afficher();
+});
 
-enregistrerCarte(localStorage, carte); // une carte toute neuve est enregistrée tout de suite
-recentrer();
+// --- Les deux écrans : bibliothèque et éditeur ---------------------------------
+
+function ouvrirCarte(carteOuverte) {
+  carte = carteOuverte;
+  historique = creerHistorique(carte); // l'historique repart de zéro pour chaque carte
+  idSelectionnee = ideeCentrale(carte).id;
+  idEnEcriture = null;
+  champ.hidden = true;
+  ecranBibliotheque.hidden = true;
+  ecranEditeur.hidden = false;
+  document.title = `${nomDeCarte(carte)} · Mapam`;
+  recentrer();
+}
+
+function montrerBibliotheque() {
+  if (idEnEcriture) terminerEcriture();
+  ecranEditeur.hidden = true;
+  ecranBibliotheque.hidden = false;
+  document.title = "Mapam";
+  dessinerBibliotheque(
+    document.querySelector("#liste-cartes"),
+    document.querySelector("#bibliotheque-vide"),
+    listerCartes(localStorage),
+    (resume) => {
+      if (confirm(`Supprimer la carte « ${resume.nom} » ? Cette action est définitive.`)) {
+        supprimerCarte(localStorage, resume.id);
+        montrerBibliotheque();
+      }
+    },
+  );
+}
+
+// Lit l'adresse de la page et montre le bon écran.
+function suivreAdresse() {
+  const correspondance = location.hash.match(/^#carte=(.+)$/);
+  const carteDemandee = correspondance && lireCarte(localStorage, decodeURIComponent(correspondance[1]));
+  if (carteDemandee) {
+    ouvrirCarte(carteDemandee);
+  } else {
+    if (location.hash) history.replaceState(null, "", location.pathname); // carte introuvable
+    montrerBibliotheque();
+  }
+}
+
+document.querySelector("#nouvelle-carte").addEventListener("click", () => {
+  const nouvelle = creerCarte("Ma carte");
+  enregistrerCarte(localStorage, nouvelle);
+  location.hash = `carte=${encodeURIComponent(nouvelle.id)}`;
+});
+
+window.addEventListener("hashchange", suivreAdresse);
+suivreAdresse();
