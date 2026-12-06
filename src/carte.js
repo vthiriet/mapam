@@ -140,9 +140,14 @@ export function deplacerIdee(carte, id, position) {
   return {
     ...carte,
     modifieeLe: new Date().toISOString(),
-    idees: carte.idees.map((i) =>
-      suivent.has(i.id) ? { ...i, position: { x: i.position.x + dx, y: i.position.y + dy } } : i,
-    ),
+    idees: carte.idees.map((i) => {
+      if (!suivent.has(i.id)) return i;
+      const deplacee = { ...i, position: { x: i.position.x + dx, y: i.position.y + dy } };
+      // Placée à la main, l'idée oublie l'axe noté au dernier rangement : sa branche
+      // partira du bord le plus proche (voir axeDe dans geometrie.js).
+      if (i.id === id) delete deplacee.axe;
+      return deplacee;
+    }),
   };
 }
 

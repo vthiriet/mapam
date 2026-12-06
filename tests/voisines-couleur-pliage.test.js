@@ -57,12 +57,14 @@ test("monter et descendre une idée parmi ses voisines en colonne", () => {
 test("monter une idée autour de l'idée centrale la garde de son côté", () => {
   let carte = creerCarte();
   const centrale = ideeCentrale(carte);
-  const r = avecEnfants(carte, centrale.id, ["A", "B", "C", "D"]);
+  const r = avecEnfants(carte, centrale.id, ["A", "B", "C", "D", "E", "F"]);
   carte = harmoniser(r.carte, centrale.id);
   const cx = centreDe(ideeCentrale(carte)).x;
-  const aDroite = (c) => r.ids.filter((id) => centreDe(trouverIdee(c, id)).x > cx).map((id) => trouverIdee(c, id).texte).sort();
+  const aDroite = (c) =>
+    r.ids.filter((id) => trouverIdee(c, id).axe === "h" && centreDe(trouverIdee(c, id)).x > cx).sort();
   const avant = aDroite(carte);
-  const enBas = r.ids.map((id) => trouverIdee(carte, id)).filter((i) => centreDe(i).x > cx).sort((a, b) => b.position.y - a.position.y)[0];
+  assert.equal(avant.length, 2);
+  const enBas = avant.map((id) => trouverIdee(carte, id)).sort((a, b) => b.position.y - a.position.y)[0];
   const apres = deplacerParmiVoisines(carte, enBas.id, -1);
   assert.deepEqual(aDroite(apres), avant);
   assert.ok(trouverIdee(apres, enBas.id).position.y < enBas.position.y, "elle est montée");
