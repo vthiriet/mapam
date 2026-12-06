@@ -1,6 +1,6 @@
 // Le chef d'orchestre : garde la carte en cours, réagit aux clics et au clavier,
 // et demande à l'affichage de redessiner après chaque changement.
-// (Pour l'instant la carte n'est pas enregistrée : ce sera la tâche 4.)
+// Après chaque changement, la carte est enregistrée dans le navigateur.
 
 import {
   creerCarte,
@@ -12,6 +12,7 @@ import {
   modifierTexte,
 } from "./carte.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
+import { enregistrerCarte, lireDerniereCarte } from "./enregistrement.js";
 
 const svg = document.querySelector("#carte");
 const zone = document.querySelector(".zone-carte");
@@ -21,9 +22,18 @@ const champ = document.querySelector("#champ-texte");
 
 // L'état de l'écran : la carte affichée, l'idée sélectionnée,
 // et l'idée dont on est en train d'écrire le texte (ou null).
-let carte = creerCarte("Ma carte");
+// À l'ouverture, on reprend la dernière carte enregistrée, ou on en crée une.
+let carte = lireDerniereCarte(localStorage) ?? creerCarte("Ma carte");
 let idSelectionnee = ideeCentrale(carte).id;
 let idEnEcriture = null;
+
+// Enregistre la carte, puis la redessine. À appeler après chaque changement.
+function changer(nouvelleCarte) {
+  if (nouvelleCarte !== carte) {
+    carte = nouvelleCarte;
+    enregistrerCarte(localStorage, carte);
+  }
+}
 
 function afficher() {
   titre.textContent = nomDeCarte(carte);
@@ -67,7 +77,7 @@ function commencerEcriture(id) {
 // Enregistre le texte écrit et cache le champ.
 function terminerEcriture() {
   if (!idEnEcriture) return;
-  carte = modifierTexte(carte, idEnEcriture, champ.value);
+  changer(modifierTexte(carte, idEnEcriture, champ.value));
   idEnEcriture = null;
   champ.hidden = true;
   afficher();
@@ -78,7 +88,7 @@ function terminerEcriture() {
 
 function ajouterEnfantEtEcrire() {
   const resultat = ajouterIdeeEnfant(carte, idSelectionnee);
-  carte = resultat.carte;
+  changer(resultat.carte);
   idSelectionnee = resultat.idee.id;
   afficher();
   commencerEcriture(resultat.idee.id);
@@ -92,7 +102,7 @@ function ajouterVoisineEtEcrire() {
     return;
   }
   const resultat = ajouterIdeeVoisine(carte, idSelectionnee);
-  carte = resultat.carte;
+  changer(resultat.carte);
   idSelectionnee = resultat.idee.id;
   afficher();
   commencerEcriture(resultat.idee.id);
@@ -138,4 +148,5 @@ document.addEventListener("keydown", (evenement) => {
 
 window.addEventListener("resize", afficher);
 
+enregistrerCarte(localStorage, carte); // une carte toute neuve est enregistrée tout de suite
 afficher();
