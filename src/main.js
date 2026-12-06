@@ -7,6 +7,8 @@
 //   .../mapam/#carte=<id>   → l'éditeur, sur cette carte
 
 import {
+  LARGEUR_IDEE,
+  HAUTEUR_IDEE,
   creerCarte,
   ideeCentrale,
   nomDeCarte,
@@ -28,7 +30,7 @@ import {
 } from "./carte.js";
 import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
-import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
+import { vueCentree, zoomer, glisser, ecranVersCarte, vueQuiMontre } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
 import { enregistrerCarte, lireCarte, listerCartes, supprimerCarte } from "./enregistrement.js";
 import { dessinerBibliotheque } from "./bibliotheque.js";
@@ -133,10 +135,28 @@ function terminerEcriture() {
 
 // --- Ajouter des idées ---------------------------------------------------------
 
+// La partie de la carte qui n'est pas cachée par le panneau ni par le texte d'aide.
+function zoneLibre() {
+  const panneau = document.querySelector(".panneau");
+  const place = panneau ? panneau.offsetWidth + 48 : 0;
+  return { gauche: 16, haut: 16, droite: Math.max(200, svg.clientWidth - place), bas: svg.clientHeight - 72 };
+}
+
+// Si l'idée est cachée (hors de l'écran ou sous le panneau), la vue glisse pour la montrer.
+function montrerIdee(id) {
+  const idee = trouverIdee(carte, id);
+  vue = vueQuiMontre(
+    vue,
+    { x: idee.position.x, y: idee.position.y, largeur: LARGEUR_IDEE, hauteur: HAUTEUR_IDEE },
+    zoneLibre(),
+  );
+}
+
 function ajouterEnfantEtEcrire() {
   const resultat = ajouterIdeeEnfant(carte, idSelectionnee);
   changer(resultat.carte);
   idSelectionnee = resultat.idee.id;
+  montrerIdee(resultat.idee.id);
   afficher();
   commencerEcriture(resultat.idee.id);
 }
@@ -151,6 +171,7 @@ function ajouterVoisineEtEcrire() {
   const resultat = ajouterIdeeVoisine(carte, idSelectionnee);
   changer(resultat.carte);
   idSelectionnee = resultat.idee.id;
+  montrerIdee(resultat.idee.id);
   afficher();
   commencerEcriture(resultat.idee.id);
 }
@@ -455,8 +476,10 @@ function zoomerAuCentre(facteur) {
   afficher();
 }
 
+// Recentre sur toute la carte, dans la partie de l'écran que le panneau ne cache pas.
 function recentrer() {
-  vue = vueCentree(carte, svg.clientWidth, svg.clientHeight);
+  const zone = zoneLibre();
+  vue = vueCentree(carte, zone.droite, svg.clientHeight);
   afficher();
 }
 

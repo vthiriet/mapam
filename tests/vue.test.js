@@ -50,3 +50,18 @@ test("faire glisser la vue vers la droite montre ce qui est à gauche", () => {
   const vue = glisser({ x: 0, y: 0, echelle: 2 }, 100, 0);
   assert.equal(vue.x, -50);
 });
+
+test("vueQuiMontre fait glisser la vue juste assez pour montrer une idée", async () => {
+  const { vueQuiMontre } = await import("../src/vue.js");
+  const vue = { x: 0, y: 0, echelle: 1 };
+  const zone = { gauche: 0, haut: 0, droite: 800, bas: 600 };
+  // Déjà visible : la vue ne change pas.
+  assert.equal(vueQuiMontre(vue, { x: 100, y: 100, largeur: 160, hauteur: 48 }, zone), vue);
+  // Trop à droite : la vue glisse vers la droite pour que l'idée touche le bord.
+  const vers = vueQuiMontre(vue, { x: 900, y: 100, largeur: 160, hauteur: 48 }, zone);
+  assert.equal(vers.x, 260);
+  assert.equal(vers.y, 0);
+  // Trop en haut, avec un zoom de 2.
+  const zoomee = vueQuiMontre({ x: 0, y: 0, echelle: 2 }, { x: 10, y: -100, largeur: 160, hauteur: 48 }, zone);
+  assert.equal(zoomee.y, -100);
+});
