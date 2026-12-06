@@ -28,6 +28,8 @@ body {
   margin: var(--espace) 0 calc(var(--espace) * 3);
 }
 .entete-bibliotheque h1 { margin: 0; font-size: 36px; line-height: 1.15; }
+.actions-bibliotheque { display: flex; flex-wrap: wrap; gap: var(--espace); }
+.erreur.erreur-import { margin: 0 0 calc(var(--espace) * 2); font-size: 15px; }
 
 .vide { color: var(--texte-secondaire); }
 
