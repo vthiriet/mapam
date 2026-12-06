@@ -18,8 +18,10 @@ import {
   supprimerIdee,
   modifierCouleur,
   modifierIcone,
+  modifierNote,
+  modifierLien,
 } from "./carte.js";
-import { preparerPanneau, mettreAJourPanneau } from "./panneau.js";
+import { preparerPanneau, mettreAJourPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
@@ -68,6 +70,7 @@ function surClicIdee(id, options = {}) {
   if (idEnEcriture && id !== idEnEcriture) terminerEcriture();
   if (id !== idSelectionnee) {
     idSelectionnee = id;
+    effacerErreurLien();
     afficher();
   }
   if (options.ecrire) commencerEcriture(id);
@@ -332,6 +335,19 @@ preparerPanneau({
   surIcone: (icone) => {
     changer(modifierIcone(carte, idSelectionnee, icone));
     afficher();
+  },
+  surNote: (note) => {
+    changer(modifierNote(carte, idSelectionnee, note));
+    afficher();
+  },
+  surLien: (lien) => {
+    try {
+      changer(modifierLien(carte, idSelectionnee, lien));
+      afficher();
+      return null;
+    } catch {
+      return "Ce n'est pas une adresse de page web. Exemple : fr.wikipedia.org";
+    }
   },
 });
 

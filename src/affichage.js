@@ -54,6 +54,17 @@ function dessinerBranche(parente, enfant, estPresDuCentre) {
   });
 }
 
+// Dessine un petit signe de 10 × 10 pixels : une feuille (note) ou un maillon (lien).
+function dessinerSigne(signe, x, y) {
+  const dessins = {
+    note: "M1 0h6l3 3v7H1z M3 5h5 M3 7.5h5",
+    lien: "M4.5 5.5l1-1 M3.5 3.5l1.5-1.5a2 2 0 0 1 3 3L6.5 6.5 M6.5 6.5l-1.5 1.5a2 2 0 0 1-3-3L3.5 3.5",
+  };
+  const g = element("g", { class: "signe", transform: `translate(${x} ${y})`, "aria-hidden": "true" });
+  g.append(element("path", { d: dessins[signe] }));
+  return g;
+}
+
 // Dessine une idée : un rectangle aux coins arrondis avec son texte au milieu.
 function dessinerIdee(idee, estSelectionnee, surClic) {
   const estCentrale = idee.parente === null;
@@ -69,7 +80,9 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     transform: `translate(${idee.position.x} ${idee.position.y})`,
     tabindex: "0", // permet d'atteindre l'idée avec la touche Tab
     role: "button",
-    "aria-label": idee.texte,
+    "aria-label": [idee.icone, idee.texte, idee.note && "(a une note)", idee.lien && "(a un lien)"]
+      .filter(Boolean)
+      .join(" "),
     "aria-pressed": String(estSelectionnee),
   });
   const texte = element("text", {
@@ -87,6 +100,13 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     texte.append(morceau);
   });
   groupe.append(element("rect", { width: LARGEUR_IDEE, height: HAUTEUR_IDEE, rx: 12 }), texte);
+
+  // Petits signes en bas à droite : l'idée a une note, un lien web.
+  const signes = [idee.note && "note", idee.lien && "lien"].filter(Boolean);
+  signes.forEach((signe, n) => {
+    const x = LARGEUR_IDEE - 18 - (signes.length - 1 - n) * 14;
+    groupe.append(dessinerSigne(signe, x, HAUTEUR_IDEE - 14));
+  });
   groupe.addEventListener("focus", () => surClic(idee.id));
   return groupe;
 }

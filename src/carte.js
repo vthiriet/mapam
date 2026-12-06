@@ -255,3 +255,44 @@ export function modifierIcone(carte, id, icone) {
   if ((idee?.icone ?? "") === symbole) return carte;
   return changerIdee(carte, id, { icone: symbole === "" ? undefined : symbole });
 }
+
+// ---------------------------------------------------------------------------
+// Note et lien web d'une idée
+// ---------------------------------------------------------------------------
+
+// Écrit la note d'une idée (un texte plus long, caché derrière elle).
+// Une note vide est retirée.
+export function modifierNote(carte, id, note) {
+  const propre = (note ?? "").trim();
+  const idee = trouverIdee(carte, id);
+  if ((idee?.note ?? "") === propre) return carte;
+  return changerIdee(carte, id, { note: propre === "" ? undefined : propre });
+}
+
+// Vérifie et complète l'adresse d'une page web. « exemple.fr » devient
+// « https://exemple.fr ». Renvoie null si ce n'est pas une adresse web valable.
+export function normaliserLien(texte) {
+  const propre = (texte ?? "").trim();
+  if (propre === "") return "";
+  const avecProtocole = /^[a-z][a-z0-9+.-]*:/i.test(propre) ? propre : `https://${propre}`;
+  try {
+    const adresse = new URL(avecProtocole);
+    const valable =
+      (adresse.protocol === "https:" || adresse.protocol === "http:") && adresse.hostname.includes(".");
+    return valable ? adresse.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// Attache un lien web à une idée ; un texte vide le retire.
+// Une adresse qui n'est pas une page web (ou mal écrite) est refusée.
+export function modifierLien(carte, id, texte) {
+  const lien = normaliserLien(texte);
+  if (lien === null) {
+    throw new Error(`« ${texte} » n'est pas une adresse de page web.`);
+  }
+  const idee = trouverIdee(carte, id);
+  if ((idee?.lien ?? "") === lien) return carte;
+  return changerIdee(carte, id, { lien: lien === "" ? undefined : lien });
+}
