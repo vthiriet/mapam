@@ -6,7 +6,8 @@ import { LARGEUR_IDEE, HAUTEUR_IDEE, trouverIdee } from "./carte.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const MARGE = 48; // espace laissé autour de la carte, en pixels
-const LONGUEUR_MAX_TEXTE = 18; // au-delà, le texte est coupé avec « … » (amélioré en tâche 3)
+const CARACTERES_PAR_LIGNE = 18; // environ ce qui tient sur une ligne d'idée
+const HAUTEUR_LIGNE = 18;
 
 // Crée un élément SVG avec ses attributs, par exemple element("rect", { width: 10 }).
 function element(nom, attributs = {}) {
@@ -17,11 +18,27 @@ function element(nom, attributs = {}) {
   return el;
 }
 
-// Coupe un texte trop long pour tenir dans une idée.
-function raccourcir(texte) {
-  return texte.length > LONGUEUR_MAX_TEXTE
-    ? texte.slice(0, LONGUEUR_MAX_TEXTE - 1) + "…"
-    : texte;
+// Répartit un texte sur deux lignes au plus, en coupant entre les mots.
+// S'il reste du texte après la deuxième ligne, elle se termine par « … ».
+export function couperEnLignes(texte, max = CARACTERES_PAR_LIGNE) {
+  const mots = texte.split(/\s+/).filter(Boolean);
+  const lignes = [];
+  let ligne = "";
+  for (const mot of mots) {
+    const essai = ligne ? `${ligne} ${mot}` : mot;
+    if (essai.length <= max || ligne === "") {
+      ligne = essai;
+    } else {
+      lignes.push(ligne);
+      ligne = mot;
+    }
+  }
+  if (ligne) lignes.push(ligne);
+  const gardees = lignes.slice(0, 2).map((l) => (l.length > max ? l.slice(0, max - 1) + "…" : l));
+  if (lignes.length > 2 && !gardees[1].endsWith("…")) {
+    gardees[1] = gardees[1].slice(0, max - 1) + "…";
+  }
+  return gardees;
 }
 
 // Dessine une branche : une courbe douce du bord droit de l'idée parente
@@ -51,20 +68,23 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     "aria-label": idee.texte,
     "aria-pressed": String(estSelectionnee),
   });
-  groupe.append(
-    element("rect", { width: LARGEUR_IDEE, height: HAUTEUR_IDEE, rx: 12 }),
-    Object.assign(
-      element("text", {
-        x: LARGEUR_IDEE / 2,
-        y: HAUTEUR_IDEE / 2,
-        "text-anchor": "middle",
-        "dominant-baseline": "central",
-      }),
-      { textContent: raccourcir(idee.texte) },
-    ),
-  );
+  const texte = element("text", {
+    x: LARGEUR_IDEE / 2,
+    y: HAUTEUR_IDEE / 2,
+    "text-anchor": "middle",
+    "dominant-baseline": "central",
+  });
+  const lignes = couperEnLignes(idee.texte);
+  lignes.forEach((contenu, n) => {
+    const decalage = (n - (lignes.length - 1) / 2) * HAUTEUR_LIGNE;
+    const morceau = element("tspan", { x: LARGEUR_IDEE / 2, y: HAUTEUR_IDEE / 2 + decalage });
+    morceau.textContent = contenu;
+    texte.append(morceau);
+  });
+  groupe.append(element("rect", { width: LARGEUR_IDEE, height: HAUTEUR_IDEE, rx: 12 }), texte);
   groupe.addEventListener("click", () => surClic(idee.id));
   groupe.addEventListener("focus", () => surClic(idee.id));
+  groupe.addEventListener("dblclick", () => surClic(idee.id, { ecrire: true }));
   return groupe;
 }
 
@@ -86,7 +106,8 @@ function cadrer(svg, carte) {
 
 // Point d'entrée : efface le dessin et redessine toute la carte.
 export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee) {
-  const idAvecFocus = document.activeElement?.dataset?.id;
+  // Si le clavier était sur la carte, on le remettra sur l'idée sélectionnée.
+  const focusSurLaCarte = svg.contains(document.activeElement);
   svg.replaceChildren();
 
   // Les branches d'abord, pour qu'elles passent sous les idées.
@@ -102,8 +123,15 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee) {
     const groupe = dessinerIdee(idee, idee.id === idSelectionnee, surClicIdee);
     groupe.dataset.id = idee.id;
     svg.append(groupe);
-    if (idee.id === idAvecFocus) groupe.focus({ preventScroll: true });
+    if (focusSurLaCarte && idee.id === idSelectionnee) groupe.focus({ preventScroll: true });
   }
 
   cadrer(svg, carte);
+}
+
+// Renvoie le rectangle d'une idée à l'écran (en pixels de la page),
+// pour poser par-dessus le champ où l'on écrit son texte.
+export function rectangleAEcran(svg, id) {
+  const groupe = svg.querySelector(`[data-id="${id}"] rect`);
+  return groupe ? groupe.getBoundingClientRect() : null;
 }

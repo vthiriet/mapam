@@ -103,3 +103,36 @@ export function ajouterIdeeEnfant(carte, idParente, texte = "Nouvelle idée") {
   };
   return { carte: nouvelleCarte, idee };
 }
+
+// ---------------------------------------------------------------------------
+// Modifier le texte, ajouter une idée voisine
+// ---------------------------------------------------------------------------
+
+// Change le texte d'une idée. Un texte vide (ou fait d'espaces) est ignoré :
+// l'idée garde son texte précédent. Renvoie une nouvelle carte.
+export function modifierTexte(carte, id, texte) {
+  const idee = trouverIdee(carte, id);
+  if (!idee) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  }
+  const propre = texte.trim();
+  if (propre === "" || propre === idee.texte) return carte;
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    idees: carte.idees.map((i) => (i.id === id ? { ...i, texte: propre } : i)),
+  };
+}
+
+// Ajoute une idée voisine : une idée qui a la même idée parente que « id ».
+// L'idée centrale n'a pas de voisine possible : dans ce cas, c'est refusé.
+export function ajouterIdeeVoisine(carte, id, texte = "Nouvelle idée") {
+  const idee = trouverIdee(carte, id);
+  if (!idee) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  }
+  if (idee.parente === null) {
+    throw new Error("L'idée centrale ne peut pas avoir d'idée voisine.");
+  }
+  return ajouterIdeeEnfant(carte, idee.parente, texte);
+}

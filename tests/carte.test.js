@@ -95,3 +95,39 @@ test("les idées placées automatiquement ne se chevauchent jamais", () => {
     }
   }
 });
+
+// --- Modifier le texte, idées voisines ----------------------------------------
+
+import { modifierTexte, ajouterIdeeVoisine, trouverIdee } from "../src/carte.js";
+
+test("modifier le texte d'une idée change son texte, sans toucher la carte d'origine", () => {
+  const carte = creerCarte("Vacances");
+  const { carte: avecItalie, idee } = ajouterIdeeEnfant(carte, ideeCentrale(carte).id);
+  const apres = modifierTexte(avecItalie, idee.id, "  Italie  ");
+  assert.equal(trouverIdee(apres, idee.id).texte, "Italie");
+  assert.equal(trouverIdee(avecItalie, idee.id).texte, "Nouvelle idée");
+});
+
+test("un texte vide est ignoré : l'idée garde son texte", () => {
+  const carte = creerCarte("Vacances");
+  const apres = modifierTexte(carte, ideeCentrale(carte).id, "   ");
+  assert.equal(nomDeCarte(apres), "Vacances");
+});
+
+test("modifier le texte de l'idée centrale renomme la carte", () => {
+  const carte = creerCarte("Vacances");
+  const apres = modifierTexte(carte, ideeCentrale(carte).id, "Voyage 2027");
+  assert.equal(nomDeCarte(apres), "Voyage 2027");
+});
+
+test("une idée voisine a la même idée parente", () => {
+  const carte = creerCarte("Vacances");
+  const italie = ajouterIdeeEnfant(carte, ideeCentrale(carte).id, "Italie");
+  const japon = ajouterIdeeVoisine(italie.carte, italie.idee.id, "Japon");
+  assert.equal(japon.idee.parente, italie.idee.parente);
+});
+
+test("l'idée centrale ne peut pas avoir d'idée voisine", () => {
+  const carte = creerCarte("Vacances");
+  assert.throws(() => ajouterIdeeVoisine(carte, ideeCentrale(carte).id));
+});
