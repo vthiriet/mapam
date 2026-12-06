@@ -66,7 +66,33 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none; /* le navigateur ne fait pas défiler la page pendant un glissement */
+  cursor: grab;
 }
+.carte.en-glissement { cursor: grabbing; }
+
+/* Les boutons de zoom et de recentrage, en bas à droite. */
+.commandes-vue {
+  position: absolute;
+  right: calc(var(--espace) * 3);
+  bottom: calc(var(--espace) * 2);
+  display: flex;
+  gap: var(--espace);
+}
+.bouton-vue {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 calc(var(--espace) * 1.5);
+  border: 1px solid var(--branche);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.bouton-vue-texte { font-size: 15px; }
+.bouton-vue:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Le champ où l'on écrit le texte d'une idée, posé par-dessus elle. */
 .champ-texte {

@@ -136,3 +136,23 @@ export function ajouterIdeeVoisine(carte, id, texte = "Nouvelle idée") {
   }
   return ajouterIdeeEnfant(carte, idee.parente, texte);
 }
+
+// ---------------------------------------------------------------------------
+// Déplacer une idée
+// ---------------------------------------------------------------------------
+
+// Place une idée à une nouvelle position (coordonnées de la carte).
+// Ses branches suivent d'elles-mêmes, puisqu'elles sont dessinées
+// à partir des positions des idées. Renvoie une nouvelle carte.
+export function deplacerIdee(carte, id, position) {
+  if (!trouverIdee(carte, id)) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  }
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    idees: carte.idees.map((i) =>
+      i.id === id ? { ...i, position: { x: Math.round(position.x), y: Math.round(position.y) } } : i,
+    ),
+  };
+}
