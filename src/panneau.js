@@ -78,3 +78,39 @@ export function effacerErreurLien() {
   document.querySelector("#erreur-lien").hidden = true;
   document.querySelector("#champ-lien").setAttribute("aria-invalid", "false");
 }
+
+// --- Quand une relation est sélectionnée -------------------------------------
+
+// Prépare la partie « Relation sélectionnée » du panneau.
+export function preparerPanneauRelation({ surLibelle, surInverser, surSupprimer }) {
+  const champLibelle = document.querySelector("#champ-libelle");
+  champLibelle.addEventListener("change", () => surLibelle(champLibelle.value));
+  // Entrée ou Échap valident le libellé et rendent le clavier à la carte.
+  champLibelle.addEventListener("keydown", (evenement) => {
+    if (evenement.key === "Enter" || evenement.key === "Escape") {
+      evenement.preventDefault();
+      evenement.stopPropagation(); // sinon la carte recevrait aussi la touche
+      surLibelle(champLibelle.value);
+      document.querySelector("[data-relation].relation-selectionnee")?.focus({ preventScroll: true });
+    }
+  });
+  document.querySelector("#inverser-relation").addEventListener("click", surInverser);
+  document.querySelector("#supprimer-relation").addEventListener("click", surSupprimer);
+}
+
+// Montre dans le panneau soit l'idée sélectionnée, soit la relation sélectionnée.
+// « relation » vaut null quand c'est une idée qui est sélectionnée.
+export function montrerPanneau(idee, relation, carte) {
+  document.querySelector("#panneau-idee").hidden = Boolean(relation);
+  document.querySelector("#panneau-relation").hidden = !relation;
+  document.querySelector("#titre-panneau").textContent = relation ? "Relation sélectionnée" : "Idée sélectionnée";
+  if (!relation) {
+    mettreAJourPanneau(idee);
+    return;
+  }
+  const texteDe = (id) => carte.idees.find((i) => i.id === id)?.texte ?? "";
+  document.querySelector("#de-vers").textContent =
+    `De « ${texteDe(relation.origine)} » vers « ${texteDe(relation.destination)} »`;
+  const champLibelle = document.querySelector("#champ-libelle");
+  if (document.activeElement !== champLibelle) champLibelle.value = relation.libelle;
+}
