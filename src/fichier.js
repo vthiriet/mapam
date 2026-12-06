@@ -5,7 +5,7 @@
 //   { "format": "mapam", "versionFormat": 1, "carte": { …la carte… } }
 // Ce fichier ne touche ni à l'écran ni au navigateur : on peut le tester tout seul.
 
-import { VERSION_FORMAT, COULEURS, premierSymbole, normaliserLien } from "./carte.js";
+import { VERSION_FORMAT, COULEURS, premierSymbole, normaliserLien, nettoyerReglages } from "./carte.js";
 import { DISPOSITIONS } from "./disposition.js";
 
 export const EXTENSION = ".mapam";
@@ -98,13 +98,16 @@ export function depuisFichier(texte) {
     return { id: r.id, origine: r.origine, destination: r.destination, libelle: estTexte(r.libelle) ? r.libelle : "" };
   });
 
-  return {
+  const carte = {
     id: brute.id,
     versionFormat: VERSION_FORMAT,
     modifieeLe: estTexte(brute.modifieeLe) ? brute.modifieeLe : new Date().toISOString(),
     idees,
     relations,
   };
+  const reglages = nettoyerReglages(brute.reglages);
+  if (Object.keys(reglages).length > 0) carte.reglages = reglages;
+  return carte;
 }
 
 // Prépare une carte importée pour la bibliothèque. Si une carte porte déjà le même

@@ -7,8 +7,8 @@
 //   .../mapam/#carte=<id>   → l'éditeur, sur cette carte
 
 import {
-  LARGEUR_IDEE,
   HAUTEUR_IDEE,
+  largeurDe,
   creerCarte,
   ideeCentrale,
   nomDeCarte,
@@ -27,8 +27,11 @@ import {
   modifierLibelle,
   inverserRelation,
   supprimerRelation,
+  reglagesDe,
+  modifierReglage,
 } from "./carte.js";
-import { harmoniser, modifierDisposition } from "./disposition.js";
+import { harmoniser, harmoniserTout, modifierDisposition, modifierEspacement } from "./disposition.js";
+import { definirMesure } from "./geometrie.js";
 import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte, vueQuiMontre } from "./vue.js";
@@ -48,6 +51,22 @@ const ecranBibliotheque = document.querySelector("#bibliotheque");
 const ecranEditeur = document.querySelector("#editeur");
 const boutonRelier = document.querySelector("#relier");
 const messageRelier = document.querySelector("#message-relier");
+
+// La largeur d'une idée dépend de son texte : on le mesure vraiment, avec la police
+// de Mapam, dans une toile invisible. Quand la police a fini de charger, on mesure à nouveau.
+const toile = document.createElement("canvas").getContext("2d");
+function mesurerTexte(texte, estCentrale) {
+  toile.font = estCentrale ? '700 17px "Atkinson Hyperlegible"' : '15px "Atkinson Hyperlegible"';
+  return toile.measureText(texte).width;
+}
+definirMesure(mesurerTexte);
+Promise.all([
+  document.fonts?.load('15px "Atkinson Hyperlegible"'),
+  document.fonts?.load('700 17px "Atkinson Hyperlegible"'),
+]).then(() => {
+  definirMesure(mesurerTexte);
+  if (!ecranEditeur.hidden && carte) afficher();
+});
 
 // L'état de l'écran : la carte affichée, l'idée sélectionnée,
 // et l'idée dont on est en train d'écrire le texte (ou null).
@@ -71,6 +90,12 @@ function changer(nouvelleCarte) {
     historique = ajouterEtat(historique, carte);
     enregistrerCarte(localStorage, carte);
   }
+}
+
+// Après un changement qui touche l'arbre (ajout, suppression, texte…) : si le
+// rangement automatique est activé, toute la carte se réharmonise.
+function ranger(nouvelleCarte) {
+  return reglagesDe(nouvelleCarte).rangementAuto ? harmoniserTout(nouvelleCarte) : nouvelleCarte;
 }
 
 function afficher() {
@@ -127,7 +152,7 @@ function commencerEcriture(id) {
 // Enregistre le texte écrit et cache le champ.
 function terminerEcriture() {
   if (!idEnEcriture) return;
-  changer(modifierTexte(carte, idEnEcriture, champ.value));
+  changer(ranger(modifierTexte(carte, idEnEcriture, champ.value)));
   idEnEcriture = null;
   champ.hidden = true;
   afficher();
@@ -148,14 +173,14 @@ function montrerIdee(id) {
   const idee = trouverIdee(carte, id);
   vue = vueQuiMontre(
     vue,
-    { x: idee.position.x, y: idee.position.y, largeur: LARGEUR_IDEE, hauteur: HAUTEUR_IDEE },
+    { x: idee.position.x, y: idee.position.y, largeur: largeurDe(idee), hauteur: HAUTEUR_IDEE },
     zoneLibre(),
   );
 }
 
 function ajouterEnfantEtEcrire() {
   const resultat = ajouterIdeeEnfant(carte, idSelectionnee);
-  changer(resultat.carte);
+  changer(ranger(resultat.carte));
   idSelectionnee = resultat.idee.id;
   montrerIdee(resultat.idee.id);
   afficher();
@@ -170,7 +195,7 @@ function ajouterVoisineEtEcrire() {
     return;
   }
   const resultat = ajouterIdeeVoisine(carte, idSelectionnee);
-  changer(resultat.carte);
+  changer(ranger(resultat.carte));
   idSelectionnee = resultat.idee.id;
   montrerIdee(resultat.idee.id);
   afficher();
@@ -193,7 +218,7 @@ function supprimerSelection() {
   }
   const idee = trouverIdee(carte, idSelectionnee);
   if (!idee || idee.parente === null) return;
-  changer(supprimerIdee(carte, idee.id));
+  changer(ranger(supprimerIdee(carte, idee.id)));
   idSelectionnee = idee.parente;
   afficher();
 }
@@ -511,12 +536,17 @@ preparerPanneau({
     afficher();
   },
   surHarmoniser: harmoniserSelection,
+  surReglage: (nom, valeur) => {
+    if (nom === "espacement") changer(modifierEspacement(carte, valeur));
+    else changer(ranger(modifierReglage(carte, nom, valeur)));
+    afficher();
+  },
   surCouleur: (cle) => {
     changer(modifierCouleur(carte, idSelectionnee, cle));
     afficher();
   },
   surIcone: (icone) => {
-    changer(modifierIcone(carte, idSelectionnee, icone));
+    changer(ranger(modifierIcone(carte, idSelectionnee, icone)));
     afficher();
   },
   surNote: (note) => {

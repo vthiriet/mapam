@@ -40,9 +40,10 @@ export function nomDeCarte(carte) {
 // Les idées enfants
 // ---------------------------------------------------------------------------
 
-// Taille d'une idée à l'écran et placement des idées : voir disposition.js.
+// Taille d'une idée à l'écran : voir geometrie.js ; placement des idées : voir disposition.js.
 import { placeLibre } from "./disposition.js";
-export { LARGEUR_IDEE, HAUTEUR_IDEE } from "./disposition.js";
+import { largeurDe, positionApresChangement } from "./geometrie.js";
+export { HAUTEUR_IDEE, largeurDe, rectangleDe, centreDe } from "./geometrie.js";
 
 // Renvoie l'idée qui porte cet identifiant, ou undefined si elle n'existe pas.
 export function trouverIdee(carte, id) {
@@ -66,7 +67,7 @@ export function ajouterIdeeEnfant(carte, idParente, texte = "Nouvelle idée") {
     id: nouvelIdentifiant(),
     texte,
     parente: parente.id,
-    position: placeLibre(carte, parente),
+    position: placeLibre(carte, parente, largeurDe({ texte, parente: parente.id })),
   };
   const nouvelleCarte = {
     ...carte,
@@ -92,8 +93,15 @@ export function modifierTexte(carte, id, texte) {
   return {
     ...carte,
     modifieeLe: new Date().toISOString(),
-    idees: carte.idees.map((i) => (i.id === id ? { ...i, texte: propre } : i)),
+    idees: carte.idees.map((i) => (i.id === id ? redimensionner(carte, i, { ...i, texte: propre }) : i)),
   };
+}
+
+// Quand la largeur d'une idée change avec son contenu, on garde fixe le bord
+// tourné vers son idée parente (voir geometrie.js). Renvoie l'idée « apres » corrigée.
+function redimensionner(carte, avant, apres) {
+  const parente = avant.parente === null ? null : trouverIdee(carte, avant.parente);
+  return { ...apres, position: positionApresChangement(avant, apres, parente) };
 }
 
 // Ajoute une idée voisine : une idée qui a la même idée parente que « id ».
@@ -197,7 +205,7 @@ function changerIdee(carte, id, changements) {
   return {
     ...carte,
     modifieeLe: new Date().toISOString(),
-    idees: carte.idees.map((i) => (i.id === id ? { ...i, ...changements } : i)),
+    idees: carte.idees.map((i) => (i.id === id ? redimensionner(carte, i, { ...i, ...changements }) : i)),
   };
 }
 
@@ -338,5 +346,43 @@ export function supprimerRelation(carte, id) {
     ...carte,
     modifieeLe: new Date().toISOString(),
     relations: carte.relations.filter((r) => r.id !== id),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Les réglages de la carte
+// ---------------------------------------------------------------------------
+
+// Les réglages d'une carte entière, avec leur valeur par défaut :
+//   - espacement : distance entre les idées (0,5 = compact, 1 = normal, 2 = aéré) ;
+//   - rangementAuto : réharmoniser toute la carte après chaque ajout ou suppression ;
+//   - branchesAffinees : les branches deviennent plus fines en s'éloignant du centre.
+export const REGLAGES_PAR_DEFAUT = { espacement: 1, rangementAuto: false, branchesAffinees: true };
+
+// Les réglages d'une carte, complétés par les valeurs par défaut.
+export function reglagesDe(carte) {
+  return { ...REGLAGES_PAR_DEFAUT, ...nettoyerReglages(carte.reglages) };
+}
+
+// Ne garde que les réglages connus et valables (utile pour les fichiers importés).
+export function nettoyerReglages(brut) {
+  const propre = {};
+  if (typeof brut?.espacement === "number" && Number.isFinite(brut.espacement)) {
+    propre.espacement = Math.min(2, Math.max(0.5, brut.espacement));
+  }
+  if (typeof brut?.rangementAuto === "boolean") propre.rangementAuto = brut.rangementAuto;
+  if (typeof brut?.branchesAffinees === "boolean") propre.branchesAffinees = brut.branchesAffinees;
+  return propre;
+}
+
+// Change un réglage de la carte (sauf l'espacement : voir modifierEspacement
+// dans disposition.js, qui réharmonise aussi la carte). Renvoie une nouvelle carte.
+export function modifierReglage(carte, nom, valeur) {
+  if (!(nom in REGLAGES_PAR_DEFAUT)) throw new Error(`« ${nom} » n'est pas un réglage de Mapam.`);
+  if (reglagesDe(carte)[nom] === valeur) return carte;
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    reglages: nettoyerReglages({ ...carte.reglages, [nom]: valeur }),
   };
 }

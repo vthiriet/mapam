@@ -2,12 +2,12 @@
 // Il ne modifie jamais la carte : il montre ce qu'elle contient,
 // et prévient main.js quand Valentin clique sur une idée.
 
-import { LARGEUR_IDEE, HAUTEUR_IDEE, trouverIdee } from "./carte.js";
+import { HAUTEUR_IDEE, trouverIdee, reglagesDe } from "./carte.js";
+import { largeurDe, formeDe, centreDe } from "./geometrie.js";
 
 const MARGE_POINTE = 6; // espace laissé entre la pointe d'une flèche et le bord de l'idée
 
 const SVG = "http://www.w3.org/2000/svg";
-const CARACTERES_PAR_LIGNE = 18; // environ ce qui tient sur une ligne d'idée
 const HAUTEUR_LIGNE = 18;
 
 // Crée un élément SVG avec ses attributs, par exemple element("rect", { width: 10 }).
@@ -19,43 +19,23 @@ function element(nom, attributs = {}) {
   return el;
 }
 
-// Répartit un texte sur deux lignes au plus, en coupant entre les mots.
-// S'il reste du texte après la deuxième ligne, elle se termine par « … ».
-export function couperEnLignes(texte, max = CARACTERES_PAR_LIGNE) {
-  const mots = texte.split(/\s+/).filter(Boolean);
-  const lignes = [];
-  let ligne = "";
-  for (const mot of mots) {
-    const essai = ligne ? `${ligne} ${mot}` : mot;
-    if (essai.length <= max || ligne === "") {
-      ligne = essai;
-    } else {
-      lignes.push(ligne);
-      ligne = mot;
-    }
-  }
-  if (ligne) lignes.push(ligne);
-  const gardees = lignes.slice(0, 2).map((l) => (l.length > max ? l.slice(0, max - 1) + "…" : l));
-  if (lignes.length > 2 && !gardees[1].endsWith("…")) {
-    gardees[1] = gardees[1].slice(0, max - 1) + "…";
-  }
-  return gardees;
-}
-
 // Calcule le tracé d'une branche : une courbe douce qui part du bord de l'idée
 // parente tourné vers l'idée enfant, et arrive sur le bord de l'idée enfant
 // tourné vers l'idée parente. Si l'idée enfant est surtout à côté, la branche
 // part du bord droit ou gauche ; si elle est surtout au-dessus ou en dessous,
 // elle part du bord du haut ou du bas.
 export function traceBranche(parente, enfant) {
-  const a = { x: parente.position.x + LARGEUR_IDEE / 2, y: parente.position.y + HAUTEUR_IDEE / 2 };
-  const b = { x: enfant.position.x + LARGEUR_IDEE / 2, y: enfant.position.y + HAUTEUR_IDEE / 2 };
+  const a = centreDe(parente);
+  const b = centreDe(enfant);
+  const la = largeurDe(parente);
+  const lb = largeurDe(enfant);
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  if (Math.abs(dx) >= LARGEUR_IDEE) {
+  // Les deux idées ne se recouvrent pas en largeur : la branche part sur le côté.
+  if (Math.abs(dx) >= (la + lb) / 2) {
     const s = Math.sign(dx);
-    const x1 = a.x + (s * LARGEUR_IDEE) / 2;
-    const x2 = b.x - (s * LARGEUR_IDEE) / 2;
+    const x1 = a.x + (s * la) / 2;
+    const x2 = b.x - (s * lb) / 2;
     const milieu = (x1 + x2) / 2;
     return `M ${x1} ${a.y} C ${milieu} ${a.y}, ${milieu} ${b.y}, ${x2} ${b.y}`;
   }
@@ -66,11 +46,33 @@ export function traceBranche(parente, enfant) {
   return `M ${a.x} ${y1} C ${a.x} ${milieu}, ${b.x} ${milieu}, ${b.x} ${y2}`;
 }
 
-function dessinerBranche(parente, enfant, estPresDuCentre) {
+// Épaisseur d'une branche selon sa profondeur (1 = elle part de l'idée centrale).
+// Si « affinees » est vrai, les branches s'affinent en s'éloignant du centre.
+export function epaisseurBranche(profondeur, affinees) {
+  if (!affinees) return 2.5;
+  const epaisseurs = [3.5, 2.5, 1.8, 1.3];
+  return epaisseurs[Math.min(profondeur, epaisseurs.length) - 1];
+}
+
+function dessinerBranche(parente, enfant, epaisseur) {
   return element("path", {
-    class: estPresDuCentre ? "branche branche-centrale" : "branche",
+    class: "branche",
     d: traceBranche(parente, enfant),
+    "stroke-width": epaisseur,
   });
+}
+
+// La profondeur d'une idée : 0 pour l'idée centrale, 1 pour ses enfants, etc.
+function profondeurs(carte) {
+  const resultat = new Map();
+  const profondeur = (idee) => {
+    if (!resultat.has(idee.id)) {
+      resultat.set(idee.id, idee.parente === null ? 0 : profondeur(trouverIdee(carte, idee.parente)) + 1);
+    }
+    return resultat.get(idee.id);
+  };
+  carte.idees.forEach(profondeur);
+  return resultat;
 }
 
 // --- Les relations ------------------------------------------------------------
@@ -78,14 +80,14 @@ function dessinerBranche(parente, enfant, estPresDuCentre) {
 // Point où la ligne qui part du centre d'une idée vers « cible » sort de son rectangle.
 // « marge » écarte un peu ce point du bord.
 function sortieDuRectangle(idee, cible, marge = 0) {
-  const cx = idee.position.x + LARGEUR_IDEE / 2;
-  const cy = idee.position.y + HAUTEUR_IDEE / 2;
+  const { x: cx, y: cy } = centreDe(idee);
+  const largeur = largeurDe(idee);
   const dx = cible.x - cx;
   const dy = cible.y - cy;
   if (dx === 0 && dy === 0) return { x: cx, y: cy };
   // Combien de fois (dx, dy) faut-il pour atteindre le bord vertical ou horizontal ?
   const t = Math.min(
-    dx === 0 ? Infinity : (LARGEUR_IDEE / 2 + marge) / Math.abs(dx),
+    dx === 0 ? Infinity : (largeur / 2 + marge) / Math.abs(dx),
     dy === 0 ? Infinity : (HAUTEUR_IDEE / 2 + marge) / Math.abs(dy),
   );
   return { x: cx + dx * t, y: cy + dy * t };
@@ -95,9 +97,8 @@ function sortieDuRectangle(idee, cible, marge = 0) {
 // la confondre avec une branche) du bord de l'idée d'origine au bord de l'idée
 // de destination. Renvoie le chemin SVG « d » et le milieu de la courbe (pour le libellé).
 export function geometrieRelation(origine, destination) {
-  const centre = (i) => ({ x: i.position.x + LARGEUR_IDEE / 2, y: i.position.y + HAUTEUR_IDEE / 2 });
-  const a = centre(origine);
-  const b = centre(destination);
+  const a = centreDe(origine);
+  const b = centreDe(destination);
   const longueur = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   // Point de contrôle : au milieu, décalé sur le côté de 15 % de la longueur.
   const bombe = longueur * 0.15;
@@ -232,26 +233,26 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
       .join(" "),
     "aria-pressed": String(estSelectionnee),
   });
+  const { largeur, lignes } = formeDe(idee);
   const texte = element("text", {
-    x: LARGEUR_IDEE / 2,
+    x: largeur / 2,
     y: HAUTEUR_IDEE / 2,
     "text-anchor": "middle",
     "dominant-baseline": "central",
   });
   // L'icône (un emoji), s'il y en a une, s'écrit devant le texte.
-  const lignes = couperEnLignes(idee.icone ? `${idee.icone} ${idee.texte}` : idee.texte);
   lignes.forEach((contenu, n) => {
     const decalage = (n - (lignes.length - 1) / 2) * HAUTEUR_LIGNE;
-    const morceau = element("tspan", { x: LARGEUR_IDEE / 2, y: HAUTEUR_IDEE / 2 + decalage });
+    const morceau = element("tspan", { x: largeur / 2, y: HAUTEUR_IDEE / 2 + decalage });
     morceau.textContent = contenu;
     texte.append(morceau);
   });
-  groupe.append(element("rect", { width: LARGEUR_IDEE, height: HAUTEUR_IDEE, rx: 12 }), texte);
+  groupe.append(element("rect", { width: largeur, height: HAUTEUR_IDEE, rx: 12 }), texte);
 
   // Petits signes en bas à droite : l'idée a une note, un lien web.
   const signes = [idee.note && "note", idee.lien && "lien"].filter(Boolean);
   signes.forEach((signe, n) => {
-    const x = LARGEUR_IDEE - 18 - (signes.length - 1 - n) * 14;
+    const x = largeur - 18 - (signes.length - 1 - n) * 14;
     groupe.append(dessinerSigne(signe, x, HAUTEUR_IDEE - 14));
   });
   groupe.addEventListener("focus", () => surClic(idee.id, { focus: true }));
@@ -268,10 +269,12 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue, surC
 
   // Les branches d'abord, pour qu'elles passent sous les idées.
   const branches = element("g", { class: "branches", "aria-hidden": "true" });
+  const { branchesAffinees } = reglagesDe(carte);
+  const niveaux = profondeurs(carte);
   for (const idee of carte.idees) {
     if (idee.parente === null) continue;
     const parente = trouverIdee(carte, idee.parente);
-    branches.append(dessinerBranche(parente, idee, parente.parente === null));
+    branches.append(dessinerBranche(parente, idee, epaisseurBranche(niveaux.get(idee.id), branchesAffinees)));
   }
   svg.append(branches);
 

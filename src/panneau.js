@@ -1,14 +1,21 @@
 // Le panneau « Idée sélectionnée », à droite de la carte :
 // choisir la couleur, l'icône, la note et le lien web de l'idée sélectionnée.
 
-import { COULEURS } from "./carte.js";
+import { COULEURS, reglagesDe } from "./carte.js";
 import { dispositionDe } from "./disposition.js";
 
 const SUGGESTIONS_ICONES = ["💡", "⭐", "✅", "❓", "❗", "📌", "❤️", "🎯"];
 
 // Prépare le panneau une fois pour toutes. Les fonctions « surCouleur » et
 // « surIcone » sont appelées quand Valentin choisit une couleur ou une icône.
-export function preparerPanneau({ surCouleur, surIcone, surNote, surLien, surDisposition, surHarmoniser }) {
+export function preparerPanneau({ surCouleur, surIcone, surNote, surLien, surDisposition, surHarmoniser, surReglage }) {
+  // Les réglages de la carte. L'espacement est appliqué quand on lâche le curseur.
+  const curseur = document.querySelector("#curseur-espacement");
+  curseur.addEventListener("change", () => surReglage("espacement", Number(curseur.value)));
+  for (const [id, nom] of [["#case-rangement-auto", "rangementAuto"], ["#case-branches-affinees", "branchesAffinees"]]) {
+    const caseACocher = document.querySelector(id);
+    caseACocher.addEventListener("change", () => surReglage(nom, caseACocher.checked));
+  }
   for (const bouton of document.querySelectorAll(".choix-disposition [data-disposition]")) {
     bouton.addEventListener("click", () => surDisposition(bouton.dataset.disposition));
   }
@@ -128,6 +135,7 @@ export function montrerPanneau(idee, relation, carte) {
   document.querySelector("#titre-panneau").textContent = relation ? "Relation sélectionnée" : "Idée sélectionnée";
   if (!relation) {
     mettreAJourPanneau(idee, carte.idees.some((i) => i.parente === idee.id));
+    montrerReglages(idee.parente === null, reglagesDe(carte));
     return;
   }
   const texteDe = (id) => carte.idees.find((i) => i.id === id)?.texte ?? "";
@@ -135,4 +143,14 @@ export function montrerPanneau(idee, relation, carte) {
     `De « ${texteDe(relation.origine)} » vers « ${texteDe(relation.destination)} »`;
   const champLibelle = document.querySelector("#champ-libelle");
   if (document.activeElement !== champLibelle) champLibelle.value = relation.libelle;
+}
+
+// Les réglages de la carte ne se montrent que quand l'idée centrale est sélectionnée.
+function montrerReglages(visibles, reglages) {
+  document.querySelector("#reglages-carte").hidden = !visibles;
+  const curseur = document.querySelector("#curseur-espacement");
+  if (document.activeElement !== curseur) curseur.value = String(reglages.espacement);
+  curseur.setAttribute("aria-valuetext", reglages.espacement < 0.9 ? "Compact" : reglages.espacement > 1.1 ? "Aéré" : "Normal");
+  document.querySelector("#case-rangement-auto").checked = reglages.rangementAuto;
+  document.querySelector("#case-branches-affinees").checked = reglages.branchesAffinees;
 }

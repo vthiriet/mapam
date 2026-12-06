@@ -46,6 +46,10 @@ La façon dont les idées enfants d'une idée sont placées autour d'elle : « s
 Replacer proprement toute la descendance d'une idée selon les dispositions choisies : idées enfants à la même distance de leur idée parente, idées voisines régulièrement espacées, sans chevauchement. L'idée elle-même ne bouge pas, et on peut ensuite déplacer les idées librement.
 *À éviter* : ranger, aligner, auto-layout
 
+**Réglages de la carte** :
+Les choix qui valent pour toute une carte, modifiables quand l'idée centrale est sélectionnée : l'espacement (de compact à aéré), le rangement automatique (réharmoniser toute la carte après chaque ajout ou suppression) et les branches de plus en plus fines.
+*À éviter* : paramètres, options, préférences
+
 ### Les liens entre idées
 
 **Branche** :

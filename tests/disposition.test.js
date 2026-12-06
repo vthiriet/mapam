@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creerCarte, ajouterIdeeEnfant, ideeCentrale, trouverIdee, deplacerIdee, LARGEUR_IDEE, HAUTEUR_IDEE } from "../src/carte.js";
+import { creerCarte, ajouterIdeeEnfant, ideeCentrale, trouverIdee, deplacerIdee, HAUTEUR_IDEE, rectangleDe, centreDe } from "../src/carte.js";
 import { dispositionDe, harmoniser, modifierDisposition } from "../src/disposition.js";
 import { versFichier, depuisFichier } from "../src/fichier.js";
 import { traceBranche } from "../src/affichage.js";
+import { largeurDe } from "../src/geometrie.js";
 
-const centre = (i) => ({ x: i.position.x + LARGEUR_IDEE / 2, y: i.position.y + HAUTEUR_IDEE / 2 });
+const centre = centreDe;
 
 // Ajoute « n » idées enfants sous l'idée « idParente » et renvoie la carte et leurs identifiants.
 function avecEnfants(carte, idParente, n) {
@@ -22,9 +23,9 @@ function aucunChevauchement(carte) {
   const idees = carte.idees;
   for (let i = 0; i < idees.length; i++) {
     for (let j = i + 1; j < idees.length; j++) {
-      const a = idees[i].position;
-      const b = idees[j].position;
-      const chevauche = Math.abs(a.x - b.x) < LARGEUR_IDEE && Math.abs(a.y - b.y) < HAUTEUR_IDEE;
+      const a = rectangleDe(idees[i]);
+      const b = rectangleDe(idees[j]);
+      const chevauche = a.x < b.x + b.largeur && b.x < a.x + a.largeur && Math.abs(a.y - b.y) < HAUTEUR_IDEE;
       assert.ok(!chevauche, `« ${idees[i].texte} » chevauche « ${idees[j].texte} »`);
     }
   }
@@ -41,9 +42,10 @@ test("les nouvelles idées enfants de l'idée centrale alternent à droite et à
   const carte = creerCarte();
   const centrale = ideeCentrale(carte);
   const { carte: c2, ids } = avecEnfants(carte, centrale.id, 4);
+  const cx = centre(centrale).x;
   const xs = ids.map((id) => centre(trouverIdee(c2, id)).x);
-  assert.ok(xs[0] > 0 && xs[2] > 0, "la 1re et la 3e à droite");
-  assert.ok(xs[1] < 0 && xs[3] < 0, "la 2e et la 4e à gauche");
+  assert.ok(xs[0] > cx && xs[2] > cx, "la 1re et la 3e à droite");
+  assert.ok(xs[1] < cx && xs[3] < cx, "la 2e et la 4e à gauche");
   aucunChevauchement(c2);
 });
 
@@ -69,7 +71,7 @@ test("réharmoniser répartit autour une carte dont toutes les idées sont à dr
   const { carte: c2, ids } = avecEnfants(carte, centrale.id, 6);
   let c3 = { ...c2, idees: c2.idees.map((i) => (i.parente === null ? { ...i, disposition: undefined } : i)) };
   c3 = harmoniser(c3, centrale.id);
-  const aDroite = ids.filter((id) => centre(trouverIdee(c3, id)).x > 0);
+  const aDroite = ids.filter((id) => centre(trouverIdee(c3, id)).x > centre(centrale).x);
   assert.equal(aDroite.length, 3);
   aucunChevauchement(c3);
   // L'idée centrale ne bouge pas.
@@ -134,7 +136,7 @@ test("choisir « sur le côté » pour l'idée centrale met toutes ses idées en
   assert.equal(ideeCentrale(c3).disposition, "cote");
   const xs = new Set(ids.map((id) => trouverIdee(c3, id).position.x));
   assert.equal(xs.size, 1);
-  assert.ok([...xs][0] > centrale.position.x + LARGEUR_IDEE);
+  assert.ok([...xs][0] > centrale.position.x + rectangleDe(centrale).largeur);
   assert.throws(() => modifierDisposition(c3, centrale.id, "spirale"));
 });
 
@@ -160,8 +162,11 @@ test("la disposition est gardée dans le fichier .mapam, une valeur inconnue est
 });
 
 test("une branche part du bord tourné vers l'idée enfant", () => {
-  const parente = { position: { x: 0, y: 0 } };
-  assert.match(traceBranche(parente, { position: { x: 240, y: 0 } }), /^M 160 24 /); // à droite : bord droit
-  assert.match(traceBranche(parente, { position: { x: -240, y: 0 } }), /^M 0 24 /); // à gauche : bord gauche
-  assert.match(traceBranche(parente, { position: { x: 50, y: -100 } }), /^M 80 0 /); // au-dessus : bord du haut
+  // Des idées de même texte, donc de même largeur.
+  const idee = (x, y) => ({ texte: "Une idée", parente: "p", position: { x, y } });
+  const parente = idee(0, 0);
+  const l = largeurDe(parente);
+  assert.match(traceBranche(parente, idee(l + 80, 0)), new RegExp(`^M ${l} 24 `)); // à droite : bord droit
+  assert.match(traceBranche(parente, idee(-l - 80, 0)), /^M 0 24 /); // à gauche : bord gauche
+  assert.match(traceBranche(parente, idee(20, -100)), new RegExp(`^M ${l / 2} 0 `)); // au-dessus : bord du haut
 });

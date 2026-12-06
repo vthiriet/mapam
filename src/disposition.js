@@ -10,19 +10,20 @@
 //                droite ET à gauche ; pour une autre idée, c'est un arc du côté
 //                extérieur (le côté de son idée parente reste libre pour sa branche).
 // Par défaut, l'idée centrale est « autour » et les autres idées « sur le côté ».
+//
+// Les distances se mesurent de bord à bord (les idées n'ont pas toutes la même
+// largeur) et sont multipliées par l'espacement de la carte (compact ↔ aéré).
 
-export const LARGEUR_IDEE = 160;
-export const HAUTEUR_IDEE = 48;
-export const ECART_HORIZONTAL = 80; // espace entre une idée parente et ses enfants
-export const ECART_VERTICAL = 16; // espace entre deux idées voisines
+import { HAUTEUR_IDEE, LARGEUR_REFERENCE, largeurDe } from "./geometrie.js";
+
+export { HAUTEUR_IDEE } from "./geometrie.js";
+export const ECART_HORIZONTAL = 80; // espace entre une idée parente et ses enfants (espacement normal)
+export const ECART_VERTICAL = 16; // espace entre deux idées voisines (espacement normal)
+const ECART_MINIMUM = 40; // en disposition « autour », place minimale pour la courbe de la branche
 
 export const DISPOSITIONS = ["cote", "autour"];
-
-// Distance horizontale entre le centre d'une idée parente et le centre de ses enfants
-// quand ils sont en colonne. C'est aussi le rayon de l'arc de cercle « autour ».
-const RAYON = LARGEUR_IDEE + ECART_HORIZONTAL;
-// Pas vertical entre deux idées voisines (une hauteur d'idée + l'écart).
-const PAS = HAUTEUR_IDEE + ECART_VERTICAL;
+export const ESPACEMENT_MIN = 0.5;
+export const ESPACEMENT_MAX = 2;
 
 // La disposition d'une idée, avec la valeur par défaut si elle n'a jamais été choisie.
 export function dispositionDe(idee) {
@@ -30,84 +31,108 @@ export function dispositionDe(idee) {
   return idee.parente === null ? "autour" : "cote";
 }
 
-// Le centre d'une idée placée à cette position (coin en haut à gauche).
-function centreDe(position) {
-  return { x: position.x + LARGEUR_IDEE / 2, y: position.y + HAUTEUR_IDEE / 2 };
+// L'espacement de la carte : 1 = normal, plus petit = compact, plus grand = aéré.
+export function espacementDe(carte) {
+  const e = carte.reglages?.espacement;
+  return typeof e === "number" && Number.isFinite(e) ? Math.min(ESPACEMENT_MAX, Math.max(ESPACEMENT_MIN, e)) : 1;
+}
+
+// Les distances à utiliser pour cette carte.
+function distances(carte) {
+  const e = espacementDe(carte);
+  const horizontal = ECART_HORIZONTAL * e;
+  const vertical = ECART_VERTICAL * e;
+  return {
+    horizontal,
+    vertical,
+    minimum: ECART_MINIMUM * e,
+    pas: HAUTEUR_IDEE + vertical, // d'une idée à sa voisine, en hauteur
+    rayon: LARGEUR_REFERENCE + horizontal, // rayon du cercle « autour », de centre à centre
+  };
+}
+
+// Le centre d'une idée de largeur « largeur » placée à cette position (coin en haut à gauche).
+function centre(position, largeur) {
+  return { x: position.x + largeur / 2, y: position.y + HAUTEUR_IDEE / 2 };
 }
 
 // Coin en haut à gauche d'une idée dont le centre est ici (arrondi au pixel).
-function coinDe(centre) {
-  return { x: Math.round(centre.x - LARGEUR_IDEE / 2), y: Math.round(centre.y - HAUTEUR_IDEE / 2) };
+function coin(c, largeur) {
+  return { x: Math.round(c.x - largeur / 2), y: Math.round(c.y - HAUTEUR_IDEE / 2) };
 }
 
 // Le côté vers lequel une idée « regarde » : +1 à droite, -1 à gauche.
 // L'idée centrale regarde à droite ; une autre idée regarde du côté opposé
 // à son idée parente.
-function sensDe(idee, positions) {
+function sensDe(idee, positions, largeurs) {
   if (idee.parente === null) return 1;
-  const ici = positions.get(idee.id);
-  const parente = positions.get(idee.parente);
+  const ici = centre(positions.get(idee.id), largeurs.get(idee.id));
+  const parente = centre(positions.get(idee.parente), largeurs.get(idee.parente));
   return ici.x < parente.x ? -1 : 1;
 }
 
-// Distance horizontale minimale (de centre à centre) en disposition « autour » :
-// on garde toujours au moins 40 pixels entre les bords, pour que la branche
-// ait la place de faire sa courbe.
-const DECALAGE_MINIMUM = LARGEUR_IDEE + 40;
+// Espace horizontal (de bord à bord) entre une idée parente et une idée enfant
+// placée à la hauteur « dy ». En colonne, c'est toujours le même. Autour, les idées
+// sont sur un cercle de rayon « r » : plus une idée est haute ou basse, plus elle
+// se rapproche de l'axe, et toutes sont à la même distance.
+function ecartHorizontal(dy, disposition, r, d) {
+  if (disposition === "cote") return d.horizontal;
+  return Math.max(d.minimum, Math.sqrt(Math.max(0, r * r - dy * dy)) - LARGEUR_REFERENCE);
+}
 
-// Distance horizontale (de centre à centre) d'une idée enfant placée à la hauteur
-// « dy » de son idée parente. En colonne, c'est toujours RAYON. Autour, les idées
-// sont sur un cercle de rayon « r » centré sur l'idée parente : plus une idée est
-// haute ou basse, plus elle se rapproche de l'axe, et toutes sont à la même distance.
-function decalage(dy, disposition, r) {
-  if (disposition === "cote") return RAYON;
-  return Math.max(DECALAGE_MINIMUM, Math.sqrt(Math.max(0, r * r - dy * dy)));
+// Centre d'une idée enfant de largeur « lc », du côté « sens » d'une idée parente
+// de centre « c » et de largeur « lp », à l'écart « ecart » et à la hauteur « dy ».
+function centreEnfant(c, lp, lc, sens, ecart, dy) {
+  return { x: c.x + sens * (lp / 2 + ecart + lc / 2), y: c.y + dy };
 }
 
 // ---------------------------------------------------------------------------
 // Placer une nouvelle idée enfant
 // ---------------------------------------------------------------------------
 
-// Vrai si deux idées placées à ces positions se chevauchent (ou se touchent presque).
-function seChevauchent(a, b) {
+// Vrai si deux rectangles se chevauchent (ou se touchent presque).
+function seChevauchent(a, b, marge) {
   return (
-    Math.abs(a.x - b.x) < LARGEUR_IDEE + ECART_VERTICAL &&
-    Math.abs(a.y - b.y) < HAUTEUR_IDEE + ECART_VERTICAL
+    a.x < b.x + b.largeur + marge &&
+    b.x < a.x + a.largeur + marge &&
+    a.y < b.y + HAUTEUR_IDEE + marge &&
+    b.y < a.y + HAUTEUR_IDEE + marge
   );
 }
 
-// Trouve une place libre pour une nouvelle idée enfant de « parente »,
-// selon sa disposition. Renvoie la position (coin en haut à gauche).
-export function placeLibre(carte, parente) {
+// Trouve une place libre pour une nouvelle idée enfant de « parente », de largeur
+// « largeur », selon la disposition de « parente ». Renvoie la position (coin en haut à gauche).
+export function placeLibre(carte, parente, largeur = LARGEUR_REFERENCE) {
+  const d = distances(carte);
   const positions = new Map(carte.idees.map((i) => [i.id, i.position]));
+  const largeurs = new Map(carte.idees.map((i) => [i.id, largeurDe(i)]));
+  const occupes = carte.idees.map((i) => ({ x: i.position.x, y: i.position.y, largeur: largeurs.get(i.id) }));
+  const libre = (p) => !occupes.some((o) => seChevauchent({ ...p, largeur }, o, d.vertical));
   const enfants = carte.idees.filter((i) => i.parente === parente.id);
-  const libre = (p) => !carte.idees.some((autre) => seChevauchent(p, autre.position));
-  const c = centreDe(parente.position);
+  const lp = largeurs.get(parente.id);
+  const c = centre(parente.position, lp);
 
   if (dispositionDe(parente) === "autour") {
     // Le côté qui a le moins d'idées enfants (à égalité : la droite).
-    let sens = sensDe(parente, positions);
+    let sens = sensDe(parente, positions, largeurs);
     if (parente.parente === null) {
-      const aDroite = enfants.filter((e) => e.position.x >= parente.position.x).length;
+      const aDroite = enfants.filter((e) => centre(e.position, largeurs.get(e.id)).x >= c.x).length;
       sens = aDroite <= enfants.length - aDroite ? 1 : -1;
     }
     // On essaie au milieu, puis un cran au-dessus, un cran en dessous, et ainsi de suite.
-    const r = RAYON + HAUTEUR_IDEE;
+    const r = d.rayon + HAUTEUR_IDEE;
     for (let n = 0; n < 60; n++) {
-      const dy = (n % 2 === 0 ? 1 : -1) * Math.ceil(n / 2) * PAS;
-      const essai = coinDe({ x: c.x + sens * decalage(dy, "autour", r), y: c.y + dy });
+      const dy = (n % 2 === 0 ? 1 : -1) * Math.ceil(n / 2) * d.pas;
+      const essai = coin(centreEnfant(c, lp, largeur, sens, ecartHorizontal(dy, "autour", r, d), dy), largeur);
       if (libre(essai)) return essai;
     }
   }
 
   // Sur le côté : en colonne, sous les idées voisines, puis plus bas tant que c'est occupé.
-  const sens = sensDe(parente, positions);
-  const x = Math.round(c.x + sens * RAYON - LARGEUR_IDEE / 2);
-  let y =
-    enfants.length === 0
-      ? parente.position.y
-      : Math.max(...enfants.map((v) => v.position.y)) + PAS;
-  while (!libre({ x, y })) y += PAS;
+  const sens = sensDe(parente, positions, largeurs);
+  const x = coin(centreEnfant(c, lp, largeur, sens, d.horizontal, 0), largeur).x;
+  let y = enfants.length === 0 ? parente.position.y : Math.max(...enfants.map((v) => v.position.y)) + d.pas;
+  while (!libre({ x, y })) y += d.pas;
   return { x, y };
 }
 
@@ -115,28 +140,42 @@ export function placeLibre(carte, parente) {
 // Réharmoniser : replacer proprement toute la descendance d'une idée
 // ---------------------------------------------------------------------------
 
+// Tout ce dont on a besoin pendant un rangement.
+function preparer(carte) {
+  return {
+    carte,
+    d: distances(carte),
+    positions: new Map(carte.idees.map((i) => [i.id, i.position])),
+    largeurs: new Map(carte.idees.map((i) => [i.id, largeurDe(i)])),
+    bandes: new Map(),
+  };
+}
+
+function enfantsDe(r, idee) {
+  return r.carte.idees.filter((i) => i.parente === idee.id);
+}
+
 // Hauteur de la « bande » qu'occupe une idée avec toute sa descendance.
 // Les bandes de deux idées voisines ne se recouvrent jamais : c'est ce qui
 // garantit qu'aucune idée n'en chevauche une autre après rangement.
-function hauteurBande(carte, idee, memo) {
-  if (memo.has(idee.id)) return memo.get(idee.id);
-  const enfants = carte.idees.filter((i) => i.parente === idee.id);
-  const hauteur = Math.max(HAUTEUR_IDEE, hauteurPile(carte, enfants, memo));
-  memo.set(idee.id, hauteur);
-  return hauteur;
+function hauteurBande(r, idee) {
+  if (!r.bandes.has(idee.id)) {
+    r.bandes.set(idee.id, Math.max(HAUTEUR_IDEE, hauteurPile(r, enfantsDe(r, idee))));
+  }
+  return r.bandes.get(idee.id);
 }
 
 // Hauteur d'une pile d'idées voisines, chacune avec sa bande, séparées par l'écart.
-function hauteurPile(carte, idees, memo) {
+function hauteurPile(r, idees) {
   if (idees.length === 0) return 0;
-  return idees.reduce((somme, i) => somme + hauteurBande(carte, i, memo), 0) + ECART_VERTICAL * (idees.length - 1);
+  return idees.reduce((somme, i) => somme + hauteurBande(r, i), 0) + r.d.vertical * (idees.length - 1);
 }
 
-// Angle d'une idée vue depuis le centre de « parente », en partant du haut
+// Angle d'une idée vue depuis le centre « c », en partant du haut
 // et en tournant dans le sens des aiguilles d'une montre (de 0 à 2π).
-function angle(position, centreParente) {
-  const c = centreDe(position);
-  const a = Math.atan2(c.x - centreParente.x, -(c.y - centreParente.y));
+function angle(r, idee, c) {
+  const ici = centre(r.positions.get(idee.id), r.largeurs.get(idee.id));
+  const a = Math.atan2(ici.x - c.x, -(ici.y - c.y));
   return a < 0 ? a + 2 * Math.PI : a;
 }
 
@@ -144,15 +183,15 @@ function angle(position, centreParente) {
 // en gardant l'ordre dans lequel on les voit en faisant le tour de la carte,
 // et de façon que les deux côtés aient à peu près la même hauteur.
 // Renvoie [droite, gauche], chacune rangée de haut en bas.
-function repartirAutourDuCentre(carte, enfants, positions, centrale, memo) {
-  const c = centreDe(positions.get(centrale.id));
-  const tour = [...enfants].sort((a, b) => angle(positions.get(a.id), c) - angle(positions.get(b.id), c));
+function repartirAutourDuCentre(r, enfants, c) {
+  const tour = [...enfants].sort((a, b) => angle(r, a, c) - angle(r, b, c));
   // On essaie chaque coupure possible et on garde la plus équilibrée
-  // (à égalité, celle qui partage le nombre d'idées le plus également).
+  // (à égalité, celle qui partage le nombre d'idées le plus également, puis
+  // celle qui met une idée de plus à droite).
   let meilleure = Math.ceil(tour.length / 2);
   let meilleurEcart = Infinity;
-  for (let k = 0; k <= tour.length; k++) {
-    const ecart = Math.abs(hauteurPile(carte, tour.slice(0, k), memo) - hauteurPile(carte, tour.slice(k), memo));
+  for (let k = tour.length; k >= 0; k--) {
+    const ecart = Math.abs(hauteurPile(r, tour.slice(0, k)) - hauteurPile(r, tour.slice(k)));
     const plusProche = Math.abs(k - tour.length / 2) < Math.abs(meilleure - tour.length / 2);
     if (ecart < meilleurEcart || (ecart === meilleurEcart && plusProche)) {
       meilleure = k;
@@ -162,43 +201,50 @@ function repartirAutourDuCentre(carte, enfants, positions, centrale, memo) {
   return [tour.slice(0, meilleure), tour.slice(meilleure).reverse()];
 }
 
-// Place les idées d'une pile d'un côté de l'idée parente (de centre « c »),
-// puis, une par une, leur propre descendance.
-function placerPile(carte, pile, c, sens, disposition, positions, memo) {
+// Place les idées d'une pile d'un côté de l'idée parente, puis, une par une,
+// leur propre descendance.
+function placerPile(r, parente, pile, sens, disposition) {
   if (pile.length === 0) return;
-  const total = hauteurPile(carte, pile, memo);
+  const lp = r.largeurs.get(parente.id);
+  const c = centre(r.positions.get(parente.id), lp);
+  const total = hauteurPile(r, pile);
   let haut = c.y - total / 2;
   const hauteurs = pile.map((i) => {
-    const bande = hauteurBande(carte, i, memo);
+    const bande = hauteurBande(r, i);
     const dy = haut + bande / 2 - c.y;
-    haut += bande + ECART_VERTICAL;
+    haut += bande + r.d.vertical;
     return dy;
   });
   // Le rayon du cercle : juste assez grand pour que les idées du haut et du bas
-  // restent à la distance minimale, et jamais plus court qu'en colonne.
-  const r = Math.max(RAYON, Math.hypot(DECALAGE_MINIMUM, Math.max(...hauteurs.map(Math.abs))));
+  // gardent l'écart minimal, et jamais plus court qu'en colonne.
+  const rayon = Math.max(
+    r.d.rayon,
+    Math.hypot(LARGEUR_REFERENCE + r.d.minimum, Math.max(...hauteurs.map(Math.abs))),
+  );
   pile.forEach((idee, n) => {
     const dy = hauteurs[n];
-    positions.set(idee.id, coinDe({ x: c.x + sens * decalage(dy, disposition, r), y: c.y + dy }));
+    const lc = r.largeurs.get(idee.id);
+    const ecart = ecartHorizontal(dy, disposition, rayon, r.d);
+    r.positions.set(idee.id, coin(centreEnfant(c, lp, lc, sens, ecart, dy), lc));
   });
-  for (const idee of pile) placerDescendance(carte, idee, positions, memo);
+  for (const idee of pile) placerDescendance(r, idee);
 }
 
 // Replace les idées enfants d'une idée (qui, elle, ne bouge pas), puis leur descendance.
-function placerDescendance(carte, idee, positions, memo) {
-  const enfants = carte.idees.filter((i) => i.parente === idee.id);
+function placerDescendance(r, idee) {
+  const enfants = enfantsDe(r, idee);
   if (enfants.length === 0) return;
-  const c = centreDe(positions.get(idee.id));
   const disposition = dispositionDe(idee);
   if (disposition === "autour" && idee.parente === null) {
-    const [droite, gauche] = repartirAutourDuCentre(carte, enfants, positions, idee, memo);
-    placerPile(carte, droite, c, 1, disposition, positions, memo);
-    placerPile(carte, gauche, c, -1, disposition, positions, memo);
+    const c = centre(r.positions.get(idee.id), r.largeurs.get(idee.id));
+    const [droite, gauche] = repartirAutourDuCentre(r, enfants, c);
+    placerPile(r, idee, droite, 1, disposition);
+    placerPile(r, idee, gauche, -1, disposition);
     return;
   }
   // On garde l'ordre de haut en bas dans lequel on voit les idées.
-  const pile = [...enfants].sort((a, b) => positions.get(a.id).y - positions.get(b.id).y);
-  placerPile(carte, pile, c, sensDe(idee, positions), disposition, positions, memo);
+  const pile = [...enfants].sort((a, b) => r.positions.get(a.id).y - r.positions.get(b.id).y);
+  placerPile(r, idee, pile, sensDe(idee, r.positions, r.largeurs), disposition);
 }
 
 // Réharmonise toute la descendance de l'idée « id » : chaque idée enfant est à la
@@ -209,18 +255,23 @@ export function harmoniser(carte, id) {
   if (!idee) {
     throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
   }
-  const positions = new Map(carte.idees.map((i) => [i.id, i.position]));
-  placerDescendance(carte, idee, positions, new Map());
+  const r = preparer(carte);
+  placerDescendance(r, idee);
   const bouge = carte.idees.some((i) => {
-    const p = positions.get(i.id);
+    const p = r.positions.get(i.id);
     return p.x !== i.position.x || p.y !== i.position.y;
   });
   if (!bouge) return carte;
   return {
     ...carte,
     modifieeLe: new Date().toISOString(),
-    idees: carte.idees.map((i) => ({ ...i, position: positions.get(i.id) })),
+    idees: carte.idees.map((i) => ({ ...i, position: r.positions.get(i.id) })),
   };
+}
+
+// Réharmonise toute la carte, depuis l'idée centrale.
+export function harmoniserTout(carte) {
+  return harmoniser(carte, carte.idees.find((i) => i.parente === null).id);
 }
 
 // Choisit la disposition des idées enfants d'une idée, puis réharmonise
@@ -242,4 +293,16 @@ export function modifierDisposition(carte, id, disposition) {
           idees: carte.idees.map((i) => (i.id === id ? { ...i, disposition } : i)),
         };
   return harmoniser(avecDisposition, id);
+}
+
+// Change l'espacement de la carte (entre ESPACEMENT_MIN et ESPACEMENT_MAX),
+// puis réharmonise toute la carte pour l'appliquer. Renvoie une nouvelle carte.
+export function modifierEspacement(carte, espacement) {
+  const e = Math.min(ESPACEMENT_MAX, Math.max(ESPACEMENT_MIN, Number(espacement)));
+  if (!Number.isFinite(e)) throw new Error(`« ${espacement} » n'est pas un espacement.`);
+  const avecReglage =
+    carte.reglages?.espacement === e
+      ? carte
+      : { ...carte, modifieeLe: new Date().toISOString(), reglages: { ...carte.reglages, espacement: e } };
+  return harmoniserTout(avecReglage);
 }

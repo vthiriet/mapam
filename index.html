@@ -62,6 +62,20 @@
             <p id="aide-disposition" class="aide-panneau"></p>
             <button id="reharmoniser" class="bouton-secondaire bouton-large" type="button" aria-keyshortcuts="H">Réharmoniser les branches</button>
           </section>
+          <section id="reglages-carte" class="section-panneau reglages-carte" hidden>
+            <h3 class="sous-titre-panneau">Réglages de la carte</h3>
+            <label for="curseur-espacement">Espacement entre les idées</label>
+            <input id="curseur-espacement" class="curseur-espacement" type="range" min="0.5" max="2" step="0.1" value="1">
+            <div class="bornes-curseur" aria-hidden="true"><span>Compact</span><span>Aéré</span></div>
+            <label class="case-reglage">
+              <input id="case-rangement-auto" type="checkbox">
+              <span>Rangement automatique<small>Toute la carte se réharmonise après chaque ajout ou suppression.</small></span>
+            </label>
+            <label class="case-reglage">
+              <input id="case-branches-affinees" type="checkbox" checked>
+              <span>Branches de plus en plus fines<small>Plus une branche s'éloigne du centre, plus elle est fine.</small></span>
+            </label>
+          </section>
           <section class="section-panneau">
             <h3 class="sous-titre-panneau">Couleur</h3>
             <div id="nuancier" class="nuancier" role="group" aria-label="Couleur de l'idée"></div>
