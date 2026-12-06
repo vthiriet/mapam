@@ -32,6 +32,21 @@
     </header>
     <main class="zone-carte">
       <svg id="carte" class="carte" role="group" aria-label="Carte"></svg>
+      <aside class="panneau" aria-labelledby="titre-panneau">
+        <h2 id="titre-panneau" class="titre-panneau">Idée sélectionnée</h2>
+        <section class="section-panneau">
+          <h3 class="sous-titre-panneau">Couleur</h3>
+          <div id="nuancier" class="nuancier" role="group" aria-label="Couleur de l'idée"></div>
+        </section>
+        <section class="section-panneau">
+          <h3 class="sous-titre-panneau"><label for="champ-icone">Icône</label></h3>
+          <div class="ligne-icone">
+            <input id="champ-icone" class="champ-icone" type="text" maxlength="16" placeholder="Un emoji" autocomplete="off">
+            <button id="retirer-icone" class="bouton-secondaire" type="button">Retirer</button>
+          </div>
+          <div id="suggestions-icones" class="suggestions-icones" role="group" aria-label="Icônes proposées"></div>
+        </section>
+      </aside>
       <div class="commandes-vue" role="group" aria-label="Vue">
         <button id="zoom-moins" class="bouton-vue" type="button" aria-label="Zoom arrière">−</button>
         <button id="zoom-plus" class="bouton-vue" type="button" aria-label="Zoom avant">+</button>

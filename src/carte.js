@@ -198,3 +198,60 @@ export function supprimerIdee(carte, id) {
     ),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Couleur et icône d'une idée
+// ---------------------------------------------------------------------------
+
+// Les couleurs possibles pour une idée (leurs teintes sont dans styles/tokens.css).
+// « defaut » est le gris d'une nouvelle idée.
+export const COULEURS = [
+  { cle: "defaut", nom: "Gris" },
+  { cle: "rose", nom: "Rose" },
+  { cle: "peche", nom: "Pêche" },
+  { cle: "jaune", nom: "Jaune" },
+  { cle: "vert", nom: "Vert tendre" },
+  { cle: "aqua", nom: "Aqua" },
+  { cle: "bleu", nom: "Bleu ciel" },
+  { cle: "lavande", nom: "Lavande" },
+  { cle: "mauve", nom: "Mauve" },
+];
+
+// Renvoie une nouvelle carte où l'idée « id » a reçu les changements donnés.
+function changerIdee(carte, id, changements) {
+  if (!trouverIdee(carte, id)) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  }
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    idees: carte.idees.map((i) => (i.id === id ? { ...i, ...changements } : i)),
+  };
+}
+
+// Donne une couleur à une idée. « defaut » remet le gris de départ.
+export function modifierCouleur(carte, id, cle) {
+  if (!COULEURS.some((c) => c.cle === cle)) {
+    throw new Error(`« ${cle} » n'est pas une couleur de Mapam.`);
+  }
+  const idee = trouverIdee(carte, id);
+  if ((idee?.couleur ?? "defaut") === cle) return carte;
+  return changerIdee(carte, id, { couleur: cle === "defaut" ? undefined : cle });
+}
+
+// Garde le premier caractère visible d'un texte (un emoji peut être fait
+// de plusieurs « morceaux » invisibles : ce découpage les garde ensemble).
+export function premierSymbole(texte) {
+  const propre = (texte ?? "").trim();
+  if (propre === "") return "";
+  const [premier] = new Intl.Segmenter("fr", { granularity: "grapheme" }).segment(propre);
+  return premier.segment;
+}
+
+// Donne une icône (un emoji) à une idée ; un texte vide la retire.
+export function modifierIcone(carte, id, icone) {
+  const symbole = premierSymbole(icone);
+  const idee = trouverIdee(carte, id);
+  if ((idee?.icone ?? "") === symbole) return carte;
+  return changerIdee(carte, id, { icone: symbole === "" ? undefined : symbole });
+}

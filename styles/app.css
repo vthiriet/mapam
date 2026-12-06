@@ -200,9 +200,83 @@ body {
 
 .idee { cursor: pointer; outline: none; }
 .idee rect { fill: var(--idee-defaut); }
+.idee-couleur-rose rect { fill: var(--idee-rose); }
+.idee-couleur-peche rect { fill: var(--idee-peche); }
+.idee-couleur-jaune rect { fill: var(--idee-jaune); }
+.idee-couleur-vert rect { fill: var(--idee-vert); }
+.idee-couleur-aqua rect { fill: var(--idee-aqua); }
+.idee-couleur-bleu rect { fill: var(--idee-bleu); }
+.idee-couleur-lavande rect { fill: var(--idee-lavande); }
+.idee-couleur-mauve rect { fill: var(--idee-mauve); }
 .idee text { fill: var(--texte); font-size: 15px; font-family: var(--police); pointer-events: none; }
 .idee-centrale text { font-size: 17px; font-weight: 700; }
 
 /* L'idée sélectionnée : un contour épais vert sauge (la couleur n'est pas le seul signe). */
 .idee-selectionnee rect { stroke: var(--accent); stroke-width: 3; }
 .idee:focus-visible:not(.idee-selectionnee) rect { stroke: var(--texte); stroke-width: 3; stroke-dasharray: 4 3; }
+
+/* --- Le panneau « Idée sélectionnée » ----------------------------------- */
+
+.panneau {
+  position: absolute;
+  top: calc(var(--espace) * 2);
+  right: calc(var(--espace) * 3);
+  width: 290px;
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  padding: calc(var(--espace) * 2);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--arrondi-panneau);
+}
+.titre-panneau { margin: 0 0 calc(var(--espace) * 1.5); font-size: 15px; }
+.section-panneau + .section-panneau { margin-top: calc(var(--espace) * 2); }
+.sous-titre-panneau { margin: 0 0 var(--espace); font-size: 13px; color: var(--texte-secondaire); font-weight: 700; }
+
+.nuancier { display: grid; grid-template-columns: repeat(5, 44px); gap: var(--espace); }
+.pastille {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--branche);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pastille { background: var(--idee-defaut); }
+.pastille.idee-couleur-rose { background: var(--idee-rose); }
+.pastille.idee-couleur-peche { background: var(--idee-peche); }
+.pastille.idee-couleur-jaune { background: var(--idee-jaune); }
+.pastille.idee-couleur-vert { background: var(--idee-vert); }
+.pastille.idee-couleur-aqua { background: var(--idee-aqua); }
+.pastille.idee-couleur-bleu { background: var(--idee-bleu); }
+.pastille.idee-couleur-lavande { background: var(--idee-lavande); }
+.pastille.idee-couleur-mauve { background: var(--idee-mauve); }
+/* La couleur choisie : un contour épais vert sauge et une coche (pas seulement la couleur). */
+.pastille[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pastille[aria-pressed="true"]::after { content: "✓"; color: var(--texte); font-weight: 700; font-size: 18px; }
+.pastille:focus-visible { outline: 3px solid var(--texte); outline-offset: 2px; }
+
+.ligne-icone { display: flex; gap: var(--espace); }
+.champ-icone {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 calc(var(--espace) * 1.5);
+  border: 1px solid var(--branche);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+}
+.champ-icone:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.suggestions-icones { display: flex; flex-wrap: wrap; gap: 4px; margin-top: var(--espace); }
+.suggestion-icone {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+.suggestion-icone:hover { background: var(--fond); }
+.suggestion-icone:focus-visible { outline: 3px solid var(--accent); }
