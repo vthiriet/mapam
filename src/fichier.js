@@ -6,6 +6,7 @@
 // Ce fichier ne touche ni à l'écran ni au navigateur : on peut le tester tout seul.
 
 import { VERSION_FORMAT, COULEURS, premierSymbole, normaliserLien } from "./carte.js";
+import { DISPOSITIONS } from "./disposition.js";
 
 export const EXTENSION = ".mapam";
 
@@ -55,6 +56,7 @@ function idee(brute) {
   if (estTexte(brute.icone) && premierSymbole(brute.icone)) propre.icone = premierSymbole(brute.icone);
   if (estTexte(brute.note) && brute.note.trim()) propre.note = brute.note;
   if (estTexte(brute.lien) && normaliserLien(brute.lien)) propre.lien = normaliserLien(brute.lien);
+  if (DISPOSITIONS.includes(brute.disposition)) propre.disposition = brute.disposition;
   return propre;
 }
 

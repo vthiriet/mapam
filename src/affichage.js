@@ -42,17 +42,34 @@ export function couperEnLignes(texte, max = CARACTERES_PAR_LIGNE) {
   return gardees;
 }
 
-// Dessine une branche : une courbe douce du bord droit de l'idée parente
-// au bord gauche de l'idée enfant.
+// Calcule le tracé d'une branche : une courbe douce qui part du bord de l'idée
+// parente tourné vers l'idée enfant, et arrive sur le bord de l'idée enfant
+// tourné vers l'idée parente. Si l'idée enfant est surtout à côté, la branche
+// part du bord droit ou gauche ; si elle est surtout au-dessus ou en dessous,
+// elle part du bord du haut ou du bas.
+export function traceBranche(parente, enfant) {
+  const a = { x: parente.position.x + LARGEUR_IDEE / 2, y: parente.position.y + HAUTEUR_IDEE / 2 };
+  const b = { x: enfant.position.x + LARGEUR_IDEE / 2, y: enfant.position.y + HAUTEUR_IDEE / 2 };
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.abs(dx) >= LARGEUR_IDEE) {
+    const s = Math.sign(dx);
+    const x1 = a.x + (s * LARGEUR_IDEE) / 2;
+    const x2 = b.x - (s * LARGEUR_IDEE) / 2;
+    const milieu = (x1 + x2) / 2;
+    return `M ${x1} ${a.y} C ${milieu} ${a.y}, ${milieu} ${b.y}, ${x2} ${b.y}`;
+  }
+  const s = Math.sign(dy) || 1;
+  const y1 = a.y + (s * HAUTEUR_IDEE) / 2;
+  const y2 = b.y - (s * HAUTEUR_IDEE) / 2;
+  const milieu = (y1 + y2) / 2;
+  return `M ${a.x} ${y1} C ${a.x} ${milieu}, ${b.x} ${milieu}, ${b.x} ${y2}`;
+}
+
 function dessinerBranche(parente, enfant, estPresDuCentre) {
-  const x1 = parente.position.x + LARGEUR_IDEE;
-  const y1 = parente.position.y + HAUTEUR_IDEE / 2;
-  const x2 = enfant.position.x;
-  const y2 = enfant.position.y + HAUTEUR_IDEE / 2;
-  const milieu = (x1 + x2) / 2;
   return element("path", {
     class: estPresDuCentre ? "branche branche-centrale" : "branche",
-    d: `M ${x1} ${y1} C ${milieu} ${y1}, ${milieu} ${y2}, ${x2} ${y2}`,
+    d: traceBranche(parente, enfant),
   });
 }
 

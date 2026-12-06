@@ -12,6 +12,7 @@ Mapam est un outil personnel pour créer des cartes heuristiques (en arbre) et c
 - Des **relations** : des flèches en pointillés entre n'importe quelles idées, avec un libellé, que l'on peut inverser.
 - **Annuler / Rétablir** (Ctrl+Z, Ctrl+Y), enregistrement automatique dans le navigateur.
 - **Exporter** une carte dans un fichier `.mapam`, et la réimporter plus tard.
+- Disposition : par défaut, les idées enfants de l'idée centrale se répartissent tout autour ; dans le panneau, choisis « Sur le côté » ou « Tout autour » pour chaque idée, et « Réharmoniser les branches » pour tout replacer proprement.
 - Se déplacer : glisser le fond, zoomer à la molette ou avec − et +, bouton « Recentrer ».
 
 ## Raccourcis clavier
@@ -24,6 +25,7 @@ Mapam est un outil personnel pour créer des cartes heuristiques (en arbre) et c
 | Échap | terminer l'écriture |
 | Suppr | supprimer l'idée (ou la relation) sélectionnée |
 | R | relier l'idée sélectionnée à une autre |
+| H | réharmoniser les branches qui partent de l'idée sélectionnée |
 | Ctrl+Z / Ctrl+Y | annuler / rétablir |
 
 Tes cartes restent dans ton navigateur : pense à les **exporter** de temps en temps pour en garder une sauvegarde (si tu vides les données du navigateur, elles disparaissent).
