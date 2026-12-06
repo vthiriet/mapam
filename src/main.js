@@ -11,7 +11,9 @@ import {
   ajouterIdeeVoisine,
   modifierTexte,
   deplacerIdee,
+  supprimerIdee,
 } from "./carte.js";
+import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
 import { enregistrerCarte, lireDerniereCarte } from "./enregistrement.js";
@@ -21,6 +23,8 @@ const zone = document.querySelector(".zone-carte");
 const titre = document.querySelector("#nom-carte");
 const boutonAjouter = document.querySelector("#ajouter-idee");
 const champ = document.querySelector("#champ-texte");
+const boutonAnnuler = document.querySelector("#annuler");
+const boutonRetablir = document.querySelector("#retablir");
 
 // L'état de l'écran : la carte affichée, l'idée sélectionnée,
 // et l'idée dont on est en train d'écrire le texte (ou null).
@@ -29,17 +33,22 @@ let carte = lireDerniereCarte(localStorage) ?? creerCarte("Ma carte");
 let idSelectionnee = ideeCentrale(carte).id;
 let idEnEcriture = null;
 let vue = { x: 0, y: 0, echelle: 1 }; // recalculée par recentrer() au démarrage
+let historique = creerHistorique(carte); // pour Annuler et Rétablir
 
 // Enregistre la carte, puis la redessine. À appeler après chaque changement.
+// Chaque changement est aussi ajouté à l'historique.
 function changer(nouvelleCarte) {
   if (nouvelleCarte !== carte) {
     carte = nouvelleCarte;
+    historique = ajouterEtat(historique, carte);
     enregistrerCarte(localStorage, carte);
   }
 }
 
 function afficher() {
   titre.textContent = nomDeCarte(carte);
+  boutonAnnuler.disabled = !peutAnnuler(historique);
+  boutonRetablir.disabled = !peutRetablir(historique);
   dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue);
   if (idEnEcriture) placerChamp();
 }
@@ -113,6 +122,31 @@ function ajouterVoisineEtEcrire() {
 
 boutonAjouter.addEventListener("click", ajouterEnfantEtEcrire);
 
+// --- Supprimer, annuler, rétablir -------------------------------------------
+
+// Supprime l'idée sélectionnée et sa descendance ; l'idée parente devient la sélection.
+// Sur l'idée centrale, qui ne peut pas être supprimée, il ne se passe rien.
+function supprimerSelection() {
+  const idee = trouverIdee(carte, idSelectionnee);
+  if (!idee || idee.parente === null) return;
+  changer(supprimerIdee(carte, idee.id));
+  idSelectionnee = idee.parente;
+  afficher();
+}
+
+// Remplace la carte par un état de l'historique (après Annuler ou Rétablir).
+function revenirA(nouvelHistorique) {
+  if (idEnEcriture) terminerEcriture();
+  historique = nouvelHistorique;
+  carte = historique.present;
+  enregistrerCarte(localStorage, carte);
+  if (!trouverIdee(carte, idSelectionnee)) idSelectionnee = ideeCentrale(carte).id;
+  afficher();
+}
+
+boutonAnnuler.addEventListener("click", () => revenirA(annuler(historique)));
+boutonRetablir.addEventListener("click", () => revenirA(retablir(historique)));
+
 // --- Le clavier -------------------------------------------------------------
 
 // Dans le champ de saisie : Entrée ou Échap terminent, Tab termine et ajoute une idée enfant.
@@ -133,6 +167,21 @@ champ.addEventListener("blur", terminerEcriture);
 // quand on est sur la carte (et pas, par exemple, sur le bouton).
 document.addEventListener("keydown", (evenement) => {
   if (idEnEcriture) return;
+
+  // Ctrl+Z (Cmd+Z sur Mac) annule ; Ctrl+Y ou Ctrl+Maj+Z rétablit.
+  const ctrl = evenement.ctrlKey || evenement.metaKey;
+  const touche = evenement.key.toLowerCase();
+  if (ctrl && touche === "z" && !evenement.shiftKey) {
+    evenement.preventDefault();
+    revenirA(annuler(historique));
+    return;
+  }
+  if (ctrl && (touche === "y" || (touche === "z" && evenement.shiftKey))) {
+    evenement.preventDefault();
+    revenirA(retablir(historique));
+    return;
+  }
+
   const surLaCarte =
     document.activeElement === document.body || svg.contains(document.activeElement);
   if (!surLaCarte) return;
@@ -143,6 +192,9 @@ document.addEventListener("keydown", (evenement) => {
   } else if (evenement.key === "Enter") {
     evenement.preventDefault();
     ajouterVoisineEtEcrire();
+  } else if (evenement.key === "Delete" || evenement.key === "Backspace") {
+    evenement.preventDefault();
+    supprimerSelection();
   } else if (evenement.key === "F2") {
     evenement.preventDefault();
     commencerEcriture(idSelectionnee);
@@ -210,7 +262,10 @@ svg.addEventListener("pointermove", (evenement) => {
 
 function finirGeste() {
   if (geste?.type === "idee" && geste.aBouge) {
-    enregistrerCarte(localStorage, carte); // on enregistre une seule fois, à la fin
+    // On enregistre une seule fois, à la fin : un seul « Annuler » défait tout le déplacement.
+    historique = ajouterEtat(historique, carte);
+    enregistrerCarte(localStorage, carte);
+    afficher();
   }
   geste = null;
   svg.classList.remove("en-glissement");
