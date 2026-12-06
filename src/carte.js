@@ -35,3 +35,71 @@ export function ideeCentrale(carte) {
 export function nomDeCarte(carte) {
   return ideeCentrale(carte).texte;
 }
+
+// ---------------------------------------------------------------------------
+// Les idées enfants
+// ---------------------------------------------------------------------------
+
+// Taille d'une idée à l'écran, et écarts utilisés pour placer les nouvelles idées.
+// (Valeurs en pixels ; l'affichage dessine les idées à cette taille.)
+export const LARGEUR_IDEE = 160;
+export const HAUTEUR_IDEE = 48;
+const ECART_HORIZONTAL = 80; // espace entre une idée parente et ses enfants
+const ECART_VERTICAL = 16; // espace entre deux idées voisines
+
+// Renvoie l'idée qui porte cet identifiant, ou undefined si elle n'existe pas.
+export function trouverIdee(carte, id) {
+  return carte.idees.find((idee) => idee.id === id);
+}
+
+// Renvoie les idées enfants d'une idée, dans l'ordre où elles ont été ajoutées.
+export function ideesEnfants(carte, idParente) {
+  return carte.idees.filter((idee) => idee.parente === idParente);
+}
+
+// Vrai si deux idées placées à ces positions se chevauchent (ou se touchent presque).
+function seChevauchent(a, b) {
+  return (
+    Math.abs(a.x - b.x) < LARGEUR_IDEE + ECART_VERTICAL &&
+    Math.abs(a.y - b.y) < HAUTEUR_IDEE + ECART_VERTICAL
+  );
+}
+
+// Trouve une place pour une nouvelle idée enfant : à droite de son idée parente,
+// sous ses idées voisines, puis plus bas tant qu'elle chevaucherait une autre idée.
+function placeLibre(carte, parente) {
+  const voisines = ideesEnfants(carte, parente.id);
+  const x = parente.position.x + LARGEUR_IDEE + ECART_HORIZONTAL;
+  let y =
+    voisines.length === 0
+      ? parente.position.y
+      : Math.max(...voisines.map((v) => v.position.y)) + HAUTEUR_IDEE + ECART_VERTICAL;
+
+  const pas = HAUTEUR_IDEE + ECART_VERTICAL;
+  while (carte.idees.some((autre) => seChevauchent({ x, y }, autre.position))) {
+    y += pas;
+  }
+  return { x, y };
+}
+
+// Ajoute une idée enfant sous l'idée « idParente ».
+// La carte d'origine n'est pas modifiée : on renvoie une nouvelle carte
+// (ce sera utile pour le bouton Annuler), ainsi que la nouvelle idée.
+export function ajouterIdeeEnfant(carte, idParente, texte = "Nouvelle idée") {
+  const parente = trouverIdee(carte, idParente);
+  if (!parente) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${idParente} ».`);
+  }
+  const idee = {
+    id: nouvelIdentifiant(),
+    texte,
+    parente: parente.id,
+    position: placeLibre(carte, parente),
+  };
+  const nouvelleCarte = {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    idees: [...carte.idees, idee],
+  };
+  return { carte: nouvelleCarte, idee };
+}

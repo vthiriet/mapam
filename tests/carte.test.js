@@ -23,3 +23,75 @@ test("une carte porte un identifiant et le numéro de version du format", () => 
   assert.notEqual(a.id, b.id);
   assert.equal(a.versionFormat, VERSION_FORMAT);
 });
+
+// --- Les idées enfants -------------------------------------------------------
+
+import {
+  ajouterIdeeEnfant,
+  ideesEnfants,
+  LARGEUR_IDEE,
+  HAUTEUR_IDEE,
+} from "../src/carte.js";
+
+// Petite aide : ajoute plusieurs idées enfants d'affilée sous la même idée parente.
+function ajouterPlusieurs(carte, idParente, textes) {
+  for (const texte of textes) {
+    carte = ajouterIdeeEnfant(carte, idParente, texte).carte;
+  }
+  return carte;
+}
+
+test("ajouter une idée enfant la rattache à la bonne idée parente", () => {
+  const carte = creerCarte("Vacances");
+  const centrale = ideeCentrale(carte);
+  const { carte: apres, idee } = ajouterIdeeEnfant(carte, centrale.id, "Italie");
+  assert.equal(idee.parente, centrale.id);
+  assert.equal(idee.texte, "Italie");
+  assert.equal(apres.idees.length, 2);
+  assert.deepEqual(ideesEnfants(apres, centrale.id).map((i) => i.texte), ["Italie"]);
+});
+
+test("on peut ajouter une idée enfant à une idée qui n'est pas l'idée centrale", () => {
+  let carte = creerCarte("Vacances");
+  const italie = ajouterIdeeEnfant(carte, ideeCentrale(carte).id, "Italie");
+  const rome = ajouterIdeeEnfant(italie.carte, italie.idee.id, "Rome");
+  assert.equal(rome.idee.parente, italie.idee.id);
+});
+
+test("ajouter une idée ne modifie pas la carte d'origine", () => {
+  const carte = creerCarte("Vacances");
+  ajouterIdeeEnfant(carte, ideeCentrale(carte).id, "Italie");
+  assert.equal(carte.idees.length, 1);
+});
+
+test("ajouter une idée sous une idée qui n'existe pas est refusé", () => {
+  const carte = creerCarte("Vacances");
+  assert.throws(() => ajouterIdeeEnfant(carte, "inconnue", "Italie"));
+});
+
+test("une idée enfant se place à droite de son idée parente", () => {
+  const carte = creerCarte("Vacances");
+  const centrale = ideeCentrale(carte);
+  const { idee } = ajouterIdeeEnfant(carte, centrale.id, "Italie");
+  assert.ok(idee.position.x > centrale.position.x + LARGEUR_IDEE);
+});
+
+test("les idées placées automatiquement ne se chevauchent jamais", () => {
+  let carte = creerCarte("Vacances");
+  const centrale = ideeCentrale(carte).id;
+  carte = ajouterPlusieurs(carte, centrale, ["Italie", "Japon", "Budget"]);
+  const [italie, japon] = ideesEnfants(carte, centrale);
+  carte = ajouterPlusieurs(carte, italie.id, ["Rome", "Florence", "Venise"]);
+  carte = ajouterPlusieurs(carte, japon.id, ["Kyoto", "Tokyo"]);
+
+  const idees = carte.idees;
+  for (let i = 0; i < idees.length; i++) {
+    for (let j = i + 1; j < idees.length; j++) {
+      const a = idees[i].position;
+      const b = idees[j].position;
+      const separees =
+        Math.abs(a.x - b.x) >= LARGEUR_IDEE || Math.abs(a.y - b.y) >= HAUTEUR_IDEE;
+      assert.ok(separees, `« ${idees[i].texte} » chevauche « ${idees[j].texte} »`);
+    }
+  }
+});

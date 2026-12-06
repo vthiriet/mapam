@@ -7,23 +7,19 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/app.css">
+  <script type="module" src="src/main.js"></script>
 </head>
 <body>
-  <main class="page">
-    <p class="marque">Mapam</p>
-    <h1>Bientôt, tes cartes ici.</h1>
-    <p class="intro">Mapam est en construction. Voici déjà les couleurs que tu pourras donner à tes idées.</p>
-    <ul class="apercu" aria-label="Couleurs des idées">
-      <li style="background: var(--idee-defaut)">Gris</li>
-      <li style="background: var(--idee-rose)">Rose</li>
-      <li style="background: var(--idee-peche)">Pêche</li>
-      <li style="background: var(--idee-jaune)">Jaune</li>
-      <li style="background: var(--idee-vert)">Vert tendre</li>
-      <li style="background: var(--idee-aqua)">Aqua</li>
-      <li style="background: var(--idee-bleu)">Bleu ciel</li>
-      <li style="background: var(--idee-lavande)">Lavande</li>
-      <li style="background: var(--idee-mauve)">Mauve</li>
-    </ul>
-  </main>
+  <div class="editeur">
+    <header class="barre">
+      <p class="marque">Mapam</p>
+      <h1 id="nom-carte" class="nom-carte">Ma carte</h1>
+      <button id="ajouter-idee" class="bouton-principal" type="button">Ajouter une idée</button>
+    </header>
+    <main class="zone-carte">
+      <svg id="carte" class="carte" role="group" aria-label="Carte"></svg>
+      <p class="aide">Clique sur une idée pour la sélectionner, puis sur « Ajouter une idée » pour lui ajouter une idée enfant.</p>
+    </main>
+  </div>
 </body>
 </html>
