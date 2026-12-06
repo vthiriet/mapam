@@ -28,6 +28,7 @@ import {
   inverserRelation,
   supprimerRelation,
 } from "./carte.js";
+import { harmoniser, modifierDisposition } from "./disposition.js";
 import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte, vueQuiMontre } from "./vue.js";
@@ -341,6 +342,9 @@ document.addEventListener("keydown", (evenement) => {
   if (evenement.key.toLowerCase() === "r" && !ctrl && !evenement.altKey) {
     evenement.preventDefault();
     commencerRelier();
+  } else if (evenement.key.toLowerCase() === "h" && !ctrl && !evenement.altKey) {
+    evenement.preventDefault();
+    harmoniserSelection();
   } else if (evenement.key === "Tab" && !evenement.shiftKey) {
     evenement.preventDefault();
     ajouterEnfantEtEcrire();
@@ -493,7 +497,20 @@ window.addEventListener("resize", () => {
 
 // --- Le panneau de l'idée sélectionnée --------------------------------------------
 
+// Réharmonise les branches qui partent de l'idée sélectionnée, puis montre le résultat.
+function harmoniserSelection() {
+  if (idEnEcriture) terminerEcriture();
+  changer(harmoniser(carte, idSelectionnee));
+  afficher();
+}
+
 preparerPanneau({
+  surDisposition: (disposition) => {
+    if (idEnEcriture) terminerEcriture();
+    changer(modifierDisposition(carte, idSelectionnee, disposition));
+    afficher();
+  },
+  surHarmoniser: harmoniserSelection,
   surCouleur: (cle) => {
     changer(modifierCouleur(carte, idSelectionnee, cle));
     afficher();

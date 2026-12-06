@@ -40,12 +40,9 @@ export function nomDeCarte(carte) {
 // Les idées enfants
 // ---------------------------------------------------------------------------
 
-// Taille d'une idée à l'écran, et écarts utilisés pour placer les nouvelles idées.
-// (Valeurs en pixels ; l'affichage dessine les idées à cette taille.)
-export const LARGEUR_IDEE = 160;
-export const HAUTEUR_IDEE = 48;
-const ECART_HORIZONTAL = 80; // espace entre une idée parente et ses enfants
-const ECART_VERTICAL = 16; // espace entre deux idées voisines
+// Taille d'une idée à l'écran et placement des idées : voir disposition.js.
+import { placeLibre } from "./disposition.js";
+export { LARGEUR_IDEE, HAUTEUR_IDEE } from "./disposition.js";
 
 // Renvoie l'idée qui porte cet identifiant, ou undefined si elle n'existe pas.
 export function trouverIdee(carte, id) {
@@ -55,31 +52,6 @@ export function trouverIdee(carte, id) {
 // Renvoie les idées enfants d'une idée, dans l'ordre où elles ont été ajoutées.
 export function ideesEnfants(carte, idParente) {
   return carte.idees.filter((idee) => idee.parente === idParente);
-}
-
-// Vrai si deux idées placées à ces positions se chevauchent (ou se touchent presque).
-function seChevauchent(a, b) {
-  return (
-    Math.abs(a.x - b.x) < LARGEUR_IDEE + ECART_VERTICAL &&
-    Math.abs(a.y - b.y) < HAUTEUR_IDEE + ECART_VERTICAL
-  );
-}
-
-// Trouve une place pour une nouvelle idée enfant : à droite de son idée parente,
-// sous ses idées voisines, puis plus bas tant qu'elle chevaucherait une autre idée.
-function placeLibre(carte, parente) {
-  const voisines = ideesEnfants(carte, parente.id);
-  const x = parente.position.x + LARGEUR_IDEE + ECART_HORIZONTAL;
-  let y =
-    voisines.length === 0
-      ? parente.position.y
-      : Math.max(...voisines.map((v) => v.position.y)) + HAUTEUR_IDEE + ECART_VERTICAL;
-
-  const pas = HAUTEUR_IDEE + ECART_VERTICAL;
-  while (carte.idees.some((autre) => seChevauchent({ x, y }, autre.position))) {
-    y += pas;
-  }
-  return { x, y };
 }
 
 // Ajoute une idée enfant sous l'idée « idParente ».

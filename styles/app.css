@@ -345,3 +345,9 @@ body {
 .de-vers { margin: 0 0 calc(var(--espace) * 1.5); font-size: 14px; color: var(--texte-secondaire); }
 .actions-relation { display: flex; flex-direction: column; gap: var(--espace); }
 .actions-relation button { min-height: 44px; }
+
+/* Disposition des idées enfants : deux boutons côte à côte, puis « Réharmoniser ». */
+.choix-disposition { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace); }
+.choix-disposition button { min-height: 44px; }
+.aide-panneau { margin: var(--espace) 0; font-size: 13px; color: var(--texte-secondaire); line-height: 1.4; }
+.bouton-large { width: 100%; min-height: 44px; }

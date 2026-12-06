@@ -2,12 +2,18 @@
 // choisir la couleur, l'icône, la note et le lien web de l'idée sélectionnée.
 
 import { COULEURS } from "./carte.js";
+import { dispositionDe } from "./disposition.js";
 
 const SUGGESTIONS_ICONES = ["💡", "⭐", "✅", "❓", "❗", "📌", "❤️", "🎯"];
 
 // Prépare le panneau une fois pour toutes. Les fonctions « surCouleur » et
 // « surIcone » sont appelées quand Valentin choisit une couleur ou une icône.
-export function preparerPanneau({ surCouleur, surIcone, surNote, surLien }) {
+export function preparerPanneau({ surCouleur, surIcone, surNote, surLien, surDisposition, surHarmoniser }) {
+  for (const bouton of document.querySelectorAll(".choix-disposition [data-disposition]")) {
+    bouton.addEventListener("click", () => surDisposition(bouton.dataset.disposition));
+  }
+  document.querySelector("#reharmoniser").addEventListener("click", surHarmoniser);
+
   const nuancier = document.querySelector("#nuancier");
   for (const couleur of COULEURS) {
     const bouton = document.createElement("button");
@@ -52,7 +58,23 @@ export function preparerPanneau({ surCouleur, surIcone, surNote, surLien }) {
 }
 
 // Montre dans le panneau l'état de l'idée sélectionnée.
-export function mettreAJourPanneau(idee) {
+// « aDesEnfants » dit si l'idée a des idées enfants à réharmoniser.
+export function mettreAJourPanneau(idee, aDesEnfants = false) {
+  const disposition = dispositionDe(idee);
+  for (const bouton of document.querySelectorAll(".choix-disposition [data-disposition]")) {
+    bouton.setAttribute("aria-pressed", String(bouton.dataset.disposition === disposition));
+  }
+  const estCentrale = idee.parente === null;
+  document.querySelector("#aide-disposition").textContent =
+    disposition === "autour"
+      ? estCentrale
+        ? "Les idées enfants se répartissent à droite et à gauche, en arc de cercle."
+        : "Les idées enfants se répartissent au-dessus, à côté et en dessous."
+      : estCentrale
+        ? "Les idées enfants partent toutes à droite, en colonne."
+        : "Les idées enfants partent en colonne, vers l'extérieur de la carte.";
+  document.querySelector("#reharmoniser").disabled = !aDesEnfants;
+
   const actuelle = idee.couleur ?? "defaut";
   for (const bouton of document.querySelectorAll("#nuancier .pastille")) {
     bouton.setAttribute("aria-pressed", String(bouton.dataset.couleur === actuelle));
@@ -105,7 +127,7 @@ export function montrerPanneau(idee, relation, carte) {
   document.querySelector("#panneau-relation").hidden = !relation;
   document.querySelector("#titre-panneau").textContent = relation ? "Relation sélectionnée" : "Idée sélectionnée";
   if (!relation) {
-    mettreAJourPanneau(idee);
+    mettreAJourPanneau(idee, carte.idees.some((i) => i.parente === idee.id));
     return;
   }
   const texteDe = (id) => carte.idees.find((i) => i.id === id)?.texte ?? "";

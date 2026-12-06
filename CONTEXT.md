@@ -38,6 +38,14 @@ Une idée qui dépend directement d'une autre dans l'arbre ; l'inverse d'idée p
 L'ensemble des idées qui se trouvent sous une idée dans l'arbre : ses idées enfants, leurs enfants, et ainsi de suite.
 *À éviter* : sous-arbre, sous-branche, branche (réservé au trait)
 
+**Disposition** :
+La façon dont les idées enfants d'une idée sont placées autour d'elle : « sur le côté » (en colonne, vers l'extérieur de la carte) ou « tout autour » (sur un arc de cercle, à la même distance de l'idée). Par défaut, l'idée centrale est « tout autour » et les autres idées « sur le côté ».
+*À éviter* : layout, mise en page, agencement
+
+**Réharmoniser** :
+Replacer proprement toute la descendance d'une idée selon les dispositions choisies : idées enfants à la même distance de leur idée parente, idées voisines régulièrement espacées, sans chevauchement. L'idée elle-même ne bouge pas, et on peut ensuite déplacer les idées librement.
+*À éviter* : ranger, aligner, auto-layout
+
 ### Les liens entre idées
 
 **Branche** :
