@@ -15,6 +15,7 @@
 // largeur) et sont multipliées par l'espacement de la carte (compact ↔ aéré).
 
 import { HAUTEUR_IDEE, LARGEUR_REFERENCE, largeurDe } from "./geometrie.js";
+import { idsDescendance, idsCachees } from "./arbre.js";
 
 export { HAUTEUR_IDEE } from "./geometrie.js";
 export const ECART_HORIZONTAL = 80; // espace entre une idée parente et ses enfants (espacement normal)
@@ -106,7 +107,10 @@ export function placeLibre(carte, parente, largeur = LARGEUR_REFERENCE) {
   const d = distances(carte);
   const positions = new Map(carte.idees.map((i) => [i.id, i.position]));
   const largeurs = new Map(carte.idees.map((i) => [i.id, largeurDe(i)]));
-  const occupes = carte.idees.map((i) => ({ x: i.position.x, y: i.position.y, largeur: largeurs.get(i.id) }));
+  const cachees = idsCachees(carte);
+  const occupes = carte.idees
+    .filter((i) => !cachees.has(i.id))
+    .map((i) => ({ x: i.position.x, y: i.position.y, largeur: largeurs.get(i.id) }));
   const libre = (p) => !occupes.some((o) => seChevauchent({ ...p, largeur }, o, d.vertical));
   const enfants = carte.idees.filter((i) => i.parente === parente.id);
   const lp = largeurs.get(parente.id);
@@ -151,8 +155,21 @@ function preparer(carte) {
   };
 }
 
+// Les idées enfants à placer. Celles d'une idée pliée sont cachées : elles ne
+// prennent pas de place, et suivent simplement leur idée pliée (voir placerPile).
 function enfantsDe(r, idee) {
+  if (idee.pliee) return [];
   return r.carte.idees.filter((i) => i.parente === idee.id);
+}
+
+// Décale toute la descendance d'une idée de (dx, dy).
+function deplacerDescendance(r, idee, dx, dy) {
+  if (dx === 0 && dy === 0) return;
+  for (const id of idsDescendance(r.carte, idee.id)) {
+    if (id === idee.id) continue;
+    const p = r.positions.get(id);
+    r.positions.set(id, { x: p.x + dx, y: p.y + dy });
+  }
 }
 
 // Hauteur de la « bande » qu'occupe une idée avec toute sa descendance.
@@ -225,7 +242,11 @@ function placerPile(r, parente, pile, sens, disposition) {
     const dy = hauteurs[n];
     const lc = r.largeurs.get(idee.id);
     const ecart = ecartHorizontal(dy, disposition, rayon, r.d);
-    r.positions.set(idee.id, coin(centreEnfant(c, lp, lc, sens, ecart, dy), lc));
+    const avant = r.positions.get(idee.id);
+    const apres = coin(centreEnfant(c, lp, lc, sens, ecart, dy), lc);
+    r.positions.set(idee.id, apres);
+    // Les idées cachées sous une idée pliée la suivent sans changer de forme.
+    if (idee.pliee) deplacerDescendance(r, idee, apres.x - avant.x, apres.y - avant.y);
   });
   for (const idee of pile) placerDescendance(r, idee);
 }
@@ -305,4 +326,79 @@ export function modifierEspacement(carte, espacement) {
       ? carte
       : { ...carte, modifieeLe: new Date().toISOString(), reglages: { ...carte.reglages, espacement: e } };
   return harmoniserTout(avecReglage);
+}
+
+// ---------------------------------------------------------------------------
+// Monter ou descendre une idée parmi ses idées voisines
+// ---------------------------------------------------------------------------
+
+// Les idées voisines de « idee » (elle comprise), dans l'ordre où on les voit
+// de haut en bas dans leur colonne. Pour les enfants de l'idée centrale disposés
+// tout autour, il y a deux colonnes : on renvoie celle où se trouve « idee ».
+function colonneDe(r, idee) {
+  const parente = r.carte.idees.find((i) => i.id === idee.parente);
+  const voisines = enfantsDe(r, parente);
+  if (dispositionDe(parente) === "autour" && parente.parente === null) {
+    const c = centre(r.positions.get(parente.id), r.largeurs.get(parente.id));
+    const [droite, gauche] = repartirAutourDuCentre(r, voisines, c);
+    return { parente, colonne: droite.some((i) => i.id === idee.id) ? droite : gauche, droite, gauche };
+  }
+  return { parente, colonne: [...voisines].sort((a, b) => r.positions.get(a.id).y - r.positions.get(b.id).y) };
+}
+
+// Fait monter (sens = -1) ou descendre (sens = +1) une idée d'un cran parmi ses
+// idées voisines de la même colonne, puis réharmonise les branches de son idée
+// parente. En haut (ou en bas) de sa colonne, rien ne change. Renvoie une nouvelle carte.
+export function deplacerParmiVoisines(carte, id, sens) {
+  const idee = carte.idees.find((i) => i.id === id);
+  if (!idee) throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  if (idee.parente === null) return carte; // l'idée centrale n'a pas de voisines
+  const r = preparer(carte);
+  const { parente, colonne, droite, gauche } = colonneDe(r, idee);
+  const rang = colonne.findIndex((i) => i.id === id);
+  const cible = rang + sens;
+  if (cible < 0 || cible >= colonne.length) return carte;
+  const nouvelle = [...colonne];
+  [nouvelle[rang], nouvelle[cible]] = [nouvelle[cible], nouvelle[rang]];
+
+  // On pose les idées dans le nouvel ordre (des positions provisoires qui ne
+  // servent qu'à dire l'ordre), puis on réharmonise pour les placer pour de bon.
+  const lp = r.largeurs.get(parente.id);
+  const c = centre(r.positions.get(parente.id), lp);
+  const provisoires = new Map();
+  if (droite) {
+    // Autour de l'idée centrale : on refait le tour de la carte dans l'ordre voulu.
+    const d = colonne === droite ? nouvelle : droite;
+    const g = colonne === gauche ? nouvelle : gauche;
+    const tour = [...d, ...[...g].reverse()];
+    tour.forEach((i, k) => {
+      const a = ((k + 0.5) / tour.length) * 2 * Math.PI;
+      provisoires.set(i.id, { x: c.x + 1000 * Math.sin(a), y: c.y - 1000 * Math.cos(a) });
+    });
+  } else {
+    nouvelle.forEach((i, k) => provisoires.set(i.id, { x: r.positions.get(i.id).x, y: c.y + k * 1000 }));
+  }
+  // Le centre provisoire devient un coin ; les idées cachées sous une idée pliée la suivent.
+  const nouvellesPositions = new Map();
+  for (const [idBouge, p] of provisoires) {
+    const i = carte.idees.find((x) => x.id === idBouge);
+    const position = droite ? coin(p, r.largeurs.get(i.id)) : p;
+    nouvellesPositions.set(i.id, position);
+    if (i.pliee) {
+      for (const cachee of idsDescendance(carte, i.id)) {
+        if (cachee === i.id) continue;
+        const ancienne = carte.idees.find((x) => x.id === cachee).position;
+        nouvellesPositions.set(cachee, {
+          x: ancienne.x + position.x - i.position.x,
+          y: ancienne.y + position.y - i.position.y,
+        });
+      }
+    }
+  }
+  const provisoire = {
+    ...carte,
+    idees: carte.idees.map((i) => (nouvellesPositions.has(i.id) ? { ...i, position: nouvellesPositions.get(i.id) } : i)),
+  };
+  const rangee = harmoniser(provisoire, parente.id);
+  return { ...rangee, modifieeLe: new Date().toISOString() };
 }

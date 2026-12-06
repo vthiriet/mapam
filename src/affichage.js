@@ -2,7 +2,7 @@
 // Il ne modifie jamais la carte : il montre ce qu'elle contient,
 // et prévient main.js quand Valentin clique sur une idée.
 
-import { HAUTEUR_IDEE, trouverIdee, reglagesDe } from "./carte.js";
+import { HAUTEUR_IDEE, trouverIdee, reglagesDe, couleurAffichee, idsCachees, nombreCachees } from "./carte.js";
 import { largeurDe, formeDe, centreDe } from "./geometrie.js";
 
 const MARGE_POINTE = 6; // espace laissé entre la pointe d'une flèche et le bord de l'idée
@@ -214,12 +214,14 @@ function dessinerSigne(signe, x, y) {
 }
 
 // Dessine une idée : un rectangle aux coins arrondis avec son texte au milieu.
-function dessinerIdee(idee, estSelectionnee, surClic) {
+// « couleur » est la couleur affichée (la sienne ou celle de sa branche) ;
+// « pliee » vaut { nombre, aGauche } si l'idée est pliée, sinon null.
+function dessinerIdee(idee, estSelectionnee, surClic, couleur, pliee) {
   const estCentrale = idee.parente === null;
   const groupe = element("g", {
     class: [
       "idee",
-      `idee-couleur-${idee.couleur ?? "defaut"}`,
+      `idee-couleur-${couleur}`,
       estCentrale && "idee-centrale",
       estSelectionnee && "idee-selectionnee",
     ]
@@ -228,7 +230,13 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     transform: `translate(${idee.position.x} ${idee.position.y})`,
     tabindex: "0", // permet d'atteindre l'idée avec la touche Tab
     role: "button",
-    "aria-label": [idee.icone, idee.texte, idee.note && "(a une note)", idee.lien && "(a un lien)"]
+    "aria-label": [
+      idee.icone,
+      idee.texte,
+      idee.note && "(a une note)",
+      idee.lien && "(a un lien)",
+      pliee && `(pliée : ${pliee.nombre} idée${pliee.nombre > 1 ? "s" : ""} cachée${pliee.nombre > 1 ? "s" : ""})`,
+    ]
       .filter(Boolean)
       .join(" "),
     "aria-pressed": String(estSelectionnee),
@@ -255,6 +263,23 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     const x = largeur - 18 - (signes.length - 1 - n) * 14;
     groupe.append(dessinerSigne(signe, x, HAUTEUR_IDEE - 14));
   });
+  // Une idée pliée porte une pastille « +3 » du côté extérieur : un clic la déplie.
+  if (pliee) {
+    const etiquette = `+${pliee.nombre}`;
+    const largeurPastille = 16 + etiquette.length * 8;
+    const x = pliee.aGauche ? -largeurPastille - 6 : largeur + 6;
+    const pastille = element("g", { class: "pastille-pliee", "aria-hidden": "true" });
+    pastille.dataset.plier = idee.id;
+    const texte = element("text", {
+      x: x + largeurPastille / 2,
+      y: HAUTEUR_IDEE / 2,
+      "text-anchor": "middle",
+      "dominant-baseline": "central",
+    });
+    texte.textContent = etiquette;
+    pastille.append(element("rect", { x, y: HAUTEUR_IDEE / 2 - 11, width: largeurPastille, height: 22, rx: 11 }), texte);
+    groupe.append(pastille);
+  }
   groupe.addEventListener("focus", () => surClic(idee.id, { focus: true }));
   return groupe;
 }
@@ -271,8 +296,10 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue, surC
   const branches = element("g", { class: "branches", "aria-hidden": "true" });
   const { branchesAffinees } = reglagesDe(carte);
   const niveaux = profondeurs(carte);
+  // Les idées sous une idée pliée ne sont pas dessinées (ni leurs branches ni leurs relations).
+  const cachees = idsCachees(carte);
   for (const idee of carte.idees) {
-    if (idee.parente === null) continue;
+    if (idee.parente === null || cachees.has(idee.id)) continue;
     const parente = trouverIdee(carte, idee.parente);
     branches.append(dessinerBranche(parente, idee, epaisseurBranche(niveaux.get(idee.id), branchesAffinees)));
   }
@@ -281,6 +308,7 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue, surC
   // Puis les flèches des relations, sous les idées : leurs pointes s'arrêtent au bord.
   const libelles = element("g", { class: "libelles" });
   for (const relation of carte.relations) {
+    if (cachees.has(relation.origine) || cachees.has(relation.destination)) continue;
     const { groupe, etiquette } = dessinerRelation(carte, relation, relation.id === idSelectionnee, surClicRelation);
     svg.append(groupe);
     if (etiquette) libelles.append(etiquette);
@@ -288,7 +316,12 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue, surC
   }
 
   for (const idee of carte.idees) {
-    const groupe = dessinerIdee(idee, idee.id === idSelectionnee, surClicIdee);
+    if (cachees.has(idee.id)) continue;
+    const parente = idee.parente === null ? null : trouverIdee(carte, idee.parente);
+    const pliee = idee.pliee
+      ? { nombre: nombreCachees(carte, idee.id), aGauche: Boolean(parente) && centreDe(idee).x < centreDe(parente).x }
+      : null;
+    const groupe = dessinerIdee(idee, idee.id === idSelectionnee, surClicIdee, couleurAffichee(carte, idee), pliee);
     groupe.dataset.id = idee.id;
     svg.append(groupe);
     if (focusSurLaCarte && idee.id === idSelectionnee) groupe.focus({ preventScroll: true });

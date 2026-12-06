@@ -1,14 +1,31 @@
 // Le panneau « Idée sélectionnée », à droite de la carte :
 // choisir la couleur, l'icône, la note et le lien web de l'idée sélectionnée.
 
-import { COULEURS, reglagesDe } from "./carte.js";
+import { COULEURS, reglagesDe, couleurAffichee, suitSaBranche, nombreCachees, trouverIdee } from "./carte.js";
 import { dispositionDe } from "./disposition.js";
 
 const SUGGESTIONS_ICONES = ["💡", "⭐", "✅", "❓", "❗", "📌", "❤️", "🎯"];
 
 // Prépare le panneau une fois pour toutes. Les fonctions « surCouleur » et
 // « surIcone » sont appelées quand Valentin choisit une couleur ou une icône.
-export function preparerPanneau({ surCouleur, surIcone, surNote, surLien, surDisposition, surHarmoniser, surReglage }) {
+export function preparerPanneau({
+  surCouleur,
+  surIcone,
+  surNote,
+  surLien,
+  surDisposition,
+  surHarmoniser,
+  surReglage,
+  surMonter,
+  surDescendre,
+  surPlier,
+  surSuitBranche,
+}) {
+  document.querySelector("#monter").addEventListener("click", surMonter);
+  document.querySelector("#descendre").addEventListener("click", surDescendre);
+  document.querySelector("#plier").addEventListener("click", surPlier);
+  const caseBranche = document.querySelector("#case-suit-branche");
+  caseBranche.addEventListener("change", () => surSuitBranche(caseBranche.checked));
   // Les réglages de la carte. L'espacement est appliqué quand on lâche le curseur.
   const curseur = document.querySelector("#curseur-espacement");
   curseur.addEventListener("change", () => surReglage("espacement", Number(curseur.value)));
@@ -136,6 +153,7 @@ export function montrerPanneau(idee, relation, carte) {
   if (!relation) {
     mettreAJourPanneau(idee, carte.idees.some((i) => i.parente === idee.id));
     montrerReglages(idee.parente === null, reglagesDe(carte));
+    montrerBrancheEtPliage(idee, carte);
     return;
   }
   const texteDe = (id) => carte.idees.find((i) => i.id === id)?.texte ?? "";
@@ -153,4 +171,32 @@ function montrerReglages(visibles, reglages) {
   curseur.setAttribute("aria-valuetext", reglages.espacement < 0.9 ? "Compact" : reglages.espacement > 1.1 ? "Aéré" : "Normal");
   document.querySelector("#case-rangement-auto").checked = reglages.rangementAuto;
   document.querySelector("#case-branches-affinees").checked = reglages.branchesAffinees;
+}
+
+// Couleur par branche, place parmi les voisines et pliage de l'idée sélectionnée.
+function montrerBrancheEtPliage(idee, carte) {
+  const estCentrale = idee.parente === null;
+  document.querySelector("#section-voisines").hidden = estCentrale;
+  document.querySelector("#ligne-suit-branche").hidden = estCentrale;
+  document.querySelector("#case-suit-branche").checked = suitSaBranche(idee);
+  // Si l'idée affiche une couleur héritée, on dit de quelle idée elle vient.
+  const aide = document.querySelector("#aide-couleur");
+  const affichee = couleurAffichee(carte, idee);
+  if (!idee.couleur && affichee !== "defaut") {
+    let source = trouverIdee(carte, idee.parente);
+    while (!source.couleur) source = trouverIdee(carte, source.parente);
+    aide.textContent = `Elle a pris la couleur de « ${source.texte} ».`;
+  } else {
+    aide.textContent = "Sans couleur à elle, l'idée prend celle de son idée parente.";
+  }
+  const bouton = document.querySelector("#plier");
+  const nombre = nombreCachees(carte, idee.id);
+  const pluriel = nombre > 1 ? "s" : "";
+  bouton.disabled = nombre === 0;
+  bouton.textContent = idee.pliee
+    ? `Déplier (${nombre} idée${pluriel} cachée${pluriel})`
+    : nombre === 0
+      ? "Plier (aucune idée enfant)"
+      : `Plier la descendance (${nombre} idée${pluriel})`;
+  bouton.setAttribute("aria-pressed", String(Boolean(idee.pliee)));
 }
