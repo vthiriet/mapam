@@ -10,7 +10,9 @@ import {
   ajouterIdeeEnfant,
   ajouterIdeeVoisine,
   modifierTexte,
+  deplacerIdee,
 } from "./carte.js";
+import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
 import { enregistrerCarte, lireDerniereCarte } from "./enregistrement.js";
 
@@ -26,6 +28,7 @@ const champ = document.querySelector("#champ-texte");
 let carte = lireDerniereCarte(localStorage) ?? creerCarte("Ma carte");
 let idSelectionnee = ideeCentrale(carte).id;
 let idEnEcriture = null;
+let vue = { x: 0, y: 0, echelle: 1 }; // recalculée par recentrer() au démarrage
 
 // Enregistre la carte, puis la redessine. À appeler après chaque changement.
 function changer(nouvelleCarte) {
@@ -37,7 +40,7 @@ function changer(nouvelleCarte) {
 
 function afficher() {
   titre.textContent = nomDeCarte(carte);
-  dessinerCarte(svg, carte, idSelectionnee, surClicIdee);
+  dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue);
   if (idEnEcriture) placerChamp();
 }
 
@@ -146,7 +149,101 @@ document.addEventListener("keydown", (evenement) => {
   }
 });
 
+// --- Bouger dans la carte : glisser, zoomer, recentrer ------------------------
+
+// Position d'un événement souris, en pixels depuis le coin de la zone de carte.
+function pointEcran(evenement) {
+  const r = svg.getBoundingClientRect();
+  return { x: evenement.clientX - r.left, y: evenement.clientY - r.top };
+}
+
+// Ce qu'on est en train de faire avec la souris (ou null) :
+// déplacer une idée, ou faire glisser le fond.
+let geste = null;
+const SEUIL_DEPLACEMENT = 4; // en pixels : en dessous, c'est un simple clic
+let dernierClic = { id: null, temps: 0 };
+
+svg.addEventListener("pointerdown", (evenement) => {
+  if (evenement.button !== 0) return;
+  const groupe = evenement.target.closest(".idee");
+  const depart = pointEcran(evenement);
+  if (groupe) {
+    const idee = trouverIdee(carte, groupe.dataset.id);
+    // Deux clics rapprochés sur la même idée = double-clic : on écrit dedans.
+    const doubleClic = dernierClic.id === idee.id && evenement.timeStamp - dernierClic.temps < 400;
+    dernierClic = { id: idee.id, temps: evenement.timeStamp };
+    if (doubleClic) {
+      evenement.preventDefault(); // garde le clavier dans le champ qui va s'ouvrir
+      surClicIdee(idee.id, { ecrire: true });
+      return;
+    }
+    surClicIdee(idee.id);
+    geste = { type: "idee", id: idee.id, depart, positionDepart: idee.position, aBouge: false };
+  } else {
+    if (idEnEcriture) terminerEcriture();
+    geste = { type: "fond", dernier: depart, aBouge: false };
+  }
+  svg.setPointerCapture(evenement.pointerId); // on suit la souris même si elle sort de la carte
+});
+
+svg.addEventListener("pointermove", (evenement) => {
+  if (!geste) return;
+  const point = pointEcran(evenement);
+  if (geste.type === "idee") {
+    const dx = point.x - geste.depart.x;
+    const dy = point.y - geste.depart.y;
+    if (!geste.aBouge && Math.hypot(dx, dy) < SEUIL_DEPLACEMENT) return;
+    geste.aBouge = true;
+    // Pendant le geste, on déplace l'idée sans enregistrer à chaque mouvement.
+    carte = deplacerIdee(carte, geste.id, {
+      x: geste.positionDepart.x + dx / vue.echelle,
+      y: geste.positionDepart.y + dy / vue.echelle,
+    });
+  } else {
+    vue = glisser(vue, point.x - geste.dernier.x, point.y - geste.dernier.y);
+    geste.dernier = point;
+    geste.aBouge = true;
+    svg.classList.add("en-glissement");
+  }
+  afficher();
+});
+
+function finirGeste() {
+  if (geste?.type === "idee" && geste.aBouge) {
+    enregistrerCarte(localStorage, carte); // on enregistre une seule fois, à la fin
+  }
+  geste = null;
+  svg.classList.remove("en-glissement");
+}
+svg.addEventListener("pointerup", finirGeste);
+svg.addEventListener("pointercancel", finirGeste);
+
+// La molette (ou deux doigts sur le pavé tactile) zoome autour de la souris.
+svg.addEventListener(
+  "wheel",
+  (evenement) => {
+    evenement.preventDefault();
+    vue = zoomer(vue, Math.exp(-evenement.deltaY * 0.0015), pointEcran(evenement));
+    afficher();
+  },
+  { passive: false },
+);
+
+function zoomerAuCentre(facteur) {
+  vue = zoomer(vue, facteur, { x: svg.clientWidth / 2, y: svg.clientHeight / 2 });
+  afficher();
+}
+
+function recentrer() {
+  vue = vueCentree(carte, svg.clientWidth, svg.clientHeight);
+  afficher();
+}
+
+document.querySelector("#zoom-plus").addEventListener("click", () => zoomerAuCentre(1.25));
+document.querySelector("#zoom-moins").addEventListener("click", () => zoomerAuCentre(0.8));
+document.querySelector("#recentrer").addEventListener("click", recentrer);
+
 window.addEventListener("resize", afficher);
 
 enregistrerCarte(localStorage, carte); // une carte toute neuve est enregistrée tout de suite
-afficher();
+recentrer();

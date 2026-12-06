@@ -5,7 +5,6 @@
 import { LARGEUR_IDEE, HAUTEUR_IDEE, trouverIdee } from "./carte.js";
 
 const SVG = "http://www.w3.org/2000/svg";
-const MARGE = 48; // espace laissé autour de la carte, en pixels
 const CARACTERES_PAR_LIGNE = 18; // environ ce qui tient sur une ligne d'idée
 const HAUTEUR_LIGNE = 18;
 
@@ -82,30 +81,13 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     texte.append(morceau);
   });
   groupe.append(element("rect", { width: LARGEUR_IDEE, height: HAUTEUR_IDEE, rx: 12 }), texte);
-  groupe.addEventListener("click", () => surClic(idee.id));
   groupe.addEventListener("focus", () => surClic(idee.id));
-  groupe.addEventListener("dblclick", () => surClic(idee.id, { ecrire: true }));
   return groupe;
 }
 
-// Règle la zone visible du dessin (le « viewBox ») pour que toute la carte soit
-// visible et centrée, sans jamais l'agrandir au-delà de sa vraie taille.
-function cadrer(svg, carte) {
-  const xs = carte.idees.map((i) => i.position.x);
-  const ys = carte.idees.map((i) => i.position.y);
-  const gauche = Math.min(...xs) - MARGE;
-  const haut = Math.min(...ys) - MARGE;
-  const largeurCarte = Math.max(...xs) + LARGEUR_IDEE + MARGE - gauche;
-  const hauteurCarte = Math.max(...ys) + HAUTEUR_IDEE + MARGE - haut;
-  const largeur = Math.max(largeurCarte, svg.clientWidth);
-  const hauteur = Math.max(hauteurCarte, svg.clientHeight);
-  const x = gauche - (largeur - largeurCarte) / 2;
-  const y = haut - (hauteur - hauteurCarte) / 2;
-  svg.setAttribute("viewBox", `${x} ${y} ${largeur} ${hauteur}`);
-}
-
 // Point d'entrée : efface le dessin et redessine toute la carte.
-export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee) {
+// « vue » dit quelle partie de la carte montrer et à quel zoom (voir vue.js).
+export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue) {
   // Si le clavier était sur la carte, on le remettra sur l'idée sélectionnée.
   const focusSurLaCarte = svg.contains(document.activeElement);
   svg.replaceChildren();
@@ -126,7 +108,9 @@ export function dessinerCarte(svg, carte, idSelectionnee, surClicIdee) {
     if (focusSurLaCarte && idee.id === idSelectionnee) groupe.focus({ preventScroll: true });
   }
 
-  cadrer(svg, carte);
+  const largeur = svg.clientWidth / vue.echelle;
+  const hauteur = svg.clientHeight / vue.echelle;
+  svg.setAttribute("viewBox", `${vue.x} ${vue.y} ${largeur} ${hauteur}`);
 }
 
 // Renvoie le rectangle d'une idée à l'écran (en pixels de la page),

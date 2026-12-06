@@ -18,8 +18,13 @@
     </header>
     <main class="zone-carte">
       <svg id="carte" class="carte" role="group" aria-label="Carte"></svg>
+      <div class="commandes-vue" role="group" aria-label="Vue">
+        <button id="zoom-moins" class="bouton-vue" type="button" aria-label="Zoom arrière">−</button>
+        <button id="zoom-plus" class="bouton-vue" type="button" aria-label="Zoom avant">+</button>
+        <button id="recentrer" class="bouton-vue bouton-vue-texte" type="button">Recentrer</button>
+      </div>
       <input id="champ-texte" class="champ-texte" type="text" aria-label="Texte de l'idée" hidden>
-      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer</p>
+      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer · Glisser : déplacer une idée ou la carte · Molette : zoomer</p>
     </main>
   </div>
 </body>

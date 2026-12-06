@@ -1,0 +1,60 @@
+// La vue : quelle partie de la carte on voit à l'écran, et à quel zoom.
+//
+// Une vue, c'est { x, y, echelle } :
+//   - x et y : le point de la carte affiché dans le coin en haut à gauche de l'écran ;
+//   - echelle : 1 = taille réelle, 2 = deux fois plus gros, 0.5 = deux fois plus petit.
+// Ces fonctions ne touchent pas à l'écran : on peut les tester toutes seules.
+
+import { LARGEUR_IDEE, HAUTEUR_IDEE } from "./carte.js";
+
+export const ECHELLE_MIN = 0.25;
+export const ECHELLE_MAX = 3;
+const MARGE = 48; // espace laissé autour de la carte quand on la recentre
+
+// Le plus petit rectangle qui contient toutes les idées de la carte.
+export function bornesCarte(carte) {
+  const xs = carte.idees.map((i) => i.position.x);
+  const ys = carte.idees.map((i) => i.position.y);
+  const gauche = Math.min(...xs);
+  const haut = Math.min(...ys);
+  return {
+    gauche,
+    haut,
+    largeur: Math.max(...xs) + LARGEUR_IDEE - gauche,
+    hauteur: Math.max(...ys) + HAUTEUR_IDEE - haut,
+  };
+}
+
+// La vue qui montre toute la carte, centrée, dans un écran de cette taille.
+// On réduit si la carte est trop grande, mais on n'agrandit jamais au-delà de 1.
+export function vueCentree(carte, largeurEcran, hauteurEcran) {
+  const b = bornesCarte(carte);
+  const echelle = Math.max(
+    ECHELLE_MIN,
+    Math.min(1, largeurEcran / (b.largeur + 2 * MARGE), hauteurEcran / (b.hauteur + 2 * MARGE)),
+  );
+  return {
+    x: b.gauche + b.largeur / 2 - largeurEcran / echelle / 2,
+    y: b.haut + b.hauteur / 2 - hauteurEcran / echelle / 2,
+    echelle,
+  };
+}
+
+// Convertit un point de l'écran (en pixels, depuis le coin de la zone de carte)
+// en point de la carte.
+export function ecranVersCarte(vue, point) {
+  return { x: vue.x + point.x / vue.echelle, y: vue.y + point.y / vue.echelle };
+}
+
+// Zoome d'un facteur (2 = deux fois plus gros) en gardant immobile le point
+// de l'écran indiqué (par exemple, celui sous la souris).
+export function zoomer(vue, facteur, point) {
+  const echelle = Math.min(ECHELLE_MAX, Math.max(ECHELLE_MIN, vue.echelle * facteur));
+  const fixe = ecranVersCarte(vue, point);
+  return { x: fixe.x - point.x / echelle, y: fixe.y - point.y / echelle, echelle };
+}
+
+// Fait glisser la vue d'un certain nombre de pixels d'écran.
+export function glisser(vue, dx, dy) {
+  return { ...vue, x: vue.x - dx / vue.echelle, y: vue.y - dy / vue.echelle };
+}
