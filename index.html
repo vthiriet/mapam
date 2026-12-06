@@ -46,6 +46,16 @@
           </div>
           <div id="suggestions-icones" class="suggestions-icones" role="group" aria-label="Icônes proposées"></div>
         </section>
+        <section class="section-panneau">
+          <h3 class="sous-titre-panneau"><label for="champ-note">Note</label></h3>
+          <textarea id="champ-note" class="champ-panneau champ-note" rows="4" placeholder="Des détails, des idées en vrac…"></textarea>
+        </section>
+        <section class="section-panneau">
+          <h3 class="sous-titre-panneau"><label for="champ-lien">Lien web</label></h3>
+          <input id="champ-lien" class="champ-panneau" type="text" inputmode="url" placeholder="fr.wikipedia.org/…" autocomplete="off" aria-describedby="erreur-lien">
+          <p id="erreur-lien" class="erreur" role="alert" hidden></p>
+          <a id="ouvrir-lien" class="ouvrir-lien" href="#" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien ↗</a>
+        </section>
       </aside>
       <div class="commandes-vue" role="group" aria-label="Vue">
         <button id="zoom-moins" class="bouton-vue" type="button" aria-label="Zoom arrière">−</button>

@@ -24,6 +24,7 @@
   --bordure: #DED6C5;
   --branche: #8C806A; /* traits de l'arbre : contraste 3:1 sur le fond */
   --accent: #3F5E48;
+  --erreur: #A3392F; /* messages d'erreur : contraste 6,2 sur la surface */
   --texte-sur-accent: #FFFFFF;
 
   /* Couleurs des idées (texte --texte par-dessus) */

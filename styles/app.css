@@ -280,3 +280,24 @@ body {
 }
 .suggestion-icone:hover { background: var(--fond); }
 .suggestion-icone:focus-visible { outline: 3px solid var(--accent); }
+
+.champ-panneau {
+  width: 100%;
+  min-height: 44px;
+  padding: calc(var(--espace) * 1.25) calc(var(--espace) * 1.5);
+  border: 1px solid var(--branche);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-size: 15px;
+}
+.champ-panneau:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.champ-panneau[aria-invalid="true"] { border-color: var(--erreur); }
+.champ-note { resize: vertical; line-height: 1.4; }
+.erreur { margin: 6px 0 0; font-size: 13px; color: var(--erreur); }
+.ouvrir-lien { display: inline-block; margin-top: var(--espace); padding: 6px 0; color: var(--accent); font-weight: 700; }
+.ouvrir-lien:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Les petits signes « note » et « lien » sur une idée. */
+.signe path { fill: none; stroke: var(--texte-secondaire); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
