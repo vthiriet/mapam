@@ -1,0 +1,29 @@
+# Mapam
+
+Mapam est un outil personnel pour créer des cartes heuristiques (en arbre) et conceptuelles (en réseau), dans une seule et même carte. Il fonctionne dans le navigateur, sans serveur : les cartes restent sur ton ordinateur.
+
+## Ouvrir Mapam sur ton ordinateur
+
+Les navigateurs bloquent certains fichiers ouverts par un double-clic. Le plus simple est de lancer un petit serveur local :
+
+1. Ouvre un terminal dans le dossier du projet.
+2. Tape `npx serve` puis Entrée (la première fois, réponds `y` pour l'installer).
+3. Ouvre l'adresse affichée (souvent http://localhost:3000) dans ton navigateur.
+
+## Lancer les tests automatiques
+
+Il faut Node.js (version 20 ou plus), téléchargeable sur nodejs.org. Dans le terminal, depuis le dossier du projet, tape :
+
+```
+npm test
+```
+
+Chaque ligne « ✔ » est un test réussi.
+
+## Où trouver quoi
+
+- `CONTEXT.md` : le lexique du projet (le sens précis de chaque mot).
+- `docs/adr/` : les décisions importantes et leurs raisons.
+- `src/` : le code de Mapam ; `src/carte.js` est le cœur de la carte.
+- `tests/` : les tests automatiques.
+- `styles/tokens.css` : les couleurs, la police et les arrondis (piste « Herbier »).

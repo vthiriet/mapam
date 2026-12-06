@@ -1,0 +1,10 @@
+{
+  "name": "mapam",
+  "version": "0.1.0",
+  "description": "Outil personnel de cartes heuristiques et conceptuelles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

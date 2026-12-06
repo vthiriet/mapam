@@ -1,0 +1,44 @@
+/* Tokens de Mapam, piste « Herbier » (fiche de brief design).
+   Chaque couleur porte le nom de son rôle : pour un mode sombre futur,
+   on changera seulement les valeurs, pas les noms. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("../fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("../fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  /* Couleurs de l'écran */
+  --fond: #F3EEE3;
+  --surface: #FBF8F2;
+  --texte: #2E2A24;
+  --texte-secondaire: #625B4F;
+  --bordure: #DED6C5;
+  --accent: #3F5E48;
+  --texte-sur-accent: #FFFFFF;
+
+  /* Couleurs des idées (texte --texte par-dessus) */
+  --idee-defaut: #E6E1D7;
+  --idee-rose: #EBCFCB;
+  --idee-peche: #EFD6BE;
+  --idee-jaune: #EADDB0;
+  --idee-vert: #D5DFC0;
+  --idee-aqua: #C7DCD3;
+  --idee-bleu: #CBD6E2;
+  --idee-lavande: #D7D0E2;
+  --idee-mauve: #E5CFDC;
+
+  /* Police, arrondis, espaces */
+  --police: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --arrondi-idee: 12px;
+  --arrondi-panneau: 20px;
+  --espace: 8px;
+}
