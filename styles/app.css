@@ -186,6 +186,7 @@ body {
   margin: 0;
   font-size: 13px;
   color: var(--texte-secondaire);
+  pointer-events: none; /* les clics passent à travers, jusqu'à la carte */
 }
 
 /* --- Le dessin de la carte (SVG) ---------------------------------------- */
@@ -301,3 +302,44 @@ body {
 
 /* Les petits signes « note » et « lien » sur une idée. */
 .signe path { fill: none; stroke: var(--texte-secondaire); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- Les relations : flèches libres en pointillés ---------------------- */
+
+.relation { cursor: pointer; outline: none; }
+.relation-zone { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.relation-trait {
+  fill: none;
+  stroke: var(--texte-secondaire);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.pointe { fill: var(--texte-secondaire); }
+.pointe-selection { fill: var(--accent); }
+.relation-libelle { cursor: pointer; }
+.relation-libelle rect { fill: var(--surface); stroke: var(--texte-secondaire); stroke-dasharray: 3 2; }
+.relation-libelle text { fill: var(--texte); font-size: 13px; font-family: var(--police); }
+/* La relation sélectionnée : trait plus épais, en vert sauge, et libellé encadré. */
+.relation-selectionnee .relation-trait { stroke: var(--accent); stroke-width: 3; }
+.libelle-selectionne rect { stroke: var(--accent); stroke-width: 2; stroke-dasharray: none; }
+.relation:focus-visible:not(.relation-selectionnee) .relation-trait { stroke: var(--texte); stroke-width: 3; }
+
+/* Pendant qu'on choisit l'idée d'arrivée d'une flèche. */
+.carte.en-reliant, .carte.en-reliant .idee { cursor: crosshair; }
+.message-relier {
+  position: absolute;
+  top: calc(var(--espace) * 2);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--espace) calc(var(--espace) * 2);
+  background: var(--accent);
+  color: var(--texte-sur-accent);
+  border-radius: 999px;
+  font-size: 14px;
+}
+.bouton-secondaire[aria-pressed="true"] { background: var(--accent); color: var(--texte-sur-accent); border-color: var(--accent); }
+.de-vers { margin: 0 0 calc(var(--espace) * 1.5); font-size: 14px; color: var(--texte-secondaire); }
+.actions-relation { display: flex; flex-direction: column; gap: var(--espace); }
+.actions-relation button { min-height: 44px; }

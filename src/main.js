@@ -20,8 +20,13 @@ import {
   modifierIcone,
   modifierNote,
   modifierLien,
+  trouverRelation,
+  ajouterRelation,
+  modifierLibelle,
+  inverserRelation,
+  supprimerRelation,
 } from "./carte.js";
-import { preparerPanneau, mettreAJourPanneau, effacerErreurLien } from "./panneau.js";
+import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
@@ -37,6 +42,8 @@ const boutonAnnuler = document.querySelector("#annuler");
 const boutonRetablir = document.querySelector("#retablir");
 const ecranBibliotheque = document.querySelector("#bibliotheque");
 const ecranEditeur = document.querySelector("#editeur");
+const boutonRelier = document.querySelector("#relier");
+const messageRelier = document.querySelector("#message-relier");
 
 // L'état de l'écran : la carte affichée, l'idée sélectionnée,
 // et l'idée dont on est en train d'écrire le texte (ou null).
@@ -44,6 +51,11 @@ const ecranEditeur = document.querySelector("#editeur");
 let carte = null;
 let idSelectionnee = null;
 let idEnEcriture = null;
+// La relation sélectionnée (ou null). Quand elle existe, c'est elle que
+// le panneau et la touche Suppr concernent, pas l'idée sélectionnée.
+let idRelationSelectionnee = null;
+// Vrai pendant qu'on choisit l'idée d'arrivée d'une nouvelle flèche.
+let enReliant = false;
 let vue = { x: 0, y: 0, echelle: 1 };
 let historique = null; // pour Annuler et Rétablir
 
@@ -61,15 +73,23 @@ function afficher() {
   titre.textContent = nomDeCarte(carte);
   boutonAnnuler.disabled = !peutAnnuler(historique);
   boutonRetablir.disabled = !peutRetablir(historique);
-  dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue);
-  mettreAJourPanneau(trouverIdee(carte, idSelectionnee));
+  const relation = trouverRelation(carte, idRelationSelectionnee) ?? null;
+  dessinerCarte(svg, carte, relation ? relation.id : idSelectionnee, surClicIdee, vue, surClicRelation);
+  montrerPanneau(trouverIdee(carte, idSelectionnee), relation, carte);
+  boutonRelier.setAttribute("aria-pressed", String(enReliant));
+  messageRelier.hidden = !enReliant;
+  svg.classList.toggle("en-reliant", enReliant);
   if (idEnEcriture) placerChamp();
 }
 
 function surClicIdee(id, options = {}) {
+  // Pendant qu'on relie, passer sur une idée au clavier ne change pas la sélection :
+  // c'est Entrée (ou un clic) qui choisit l'idée d'arrivée.
+  if (enReliant && options.focus) return;
   if (idEnEcriture && id !== idEnEcriture) terminerEcriture();
-  if (id !== idSelectionnee) {
+  if (id !== idSelectionnee || idRelationSelectionnee) {
     idSelectionnee = id;
+    idRelationSelectionnee = null;
     effacerErreurLien();
     afficher();
   }
@@ -141,6 +161,13 @@ boutonAjouter.addEventListener("click", ajouterEnfantEtEcrire);
 // Supprime l'idée sélectionnée et sa descendance ; l'idée parente devient la sélection.
 // Sur l'idée centrale, qui ne peut pas être supprimée, il ne se passe rien.
 function supprimerSelection() {
+  if (idRelationSelectionnee) {
+    changer(supprimerRelation(carte, idRelationSelectionnee));
+    idRelationSelectionnee = null;
+    afficher();
+    svg.querySelector(`[data-id="${idSelectionnee}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const idee = trouverIdee(carte, idSelectionnee);
   if (!idee || idee.parente === null) return;
   changer(supprimerIdee(carte, idee.id));
@@ -155,11 +182,70 @@ function revenirA(nouvelHistorique) {
   carte = historique.present;
   enregistrerCarte(localStorage, carte);
   if (!trouverIdee(carte, idSelectionnee)) idSelectionnee = ideeCentrale(carte).id;
+  if (!trouverRelation(carte, idRelationSelectionnee)) idRelationSelectionnee = null;
   afficher();
 }
 
 boutonAnnuler.addEventListener("click", () => revenirA(annuler(historique)));
 boutonRetablir.addEventListener("click", () => revenirA(retablir(historique)));
+
+// --- Les relations ----------------------------------------------------------
+
+function surClicRelation(id) {
+  if (enReliant) return;
+  if (idEnEcriture) terminerEcriture();
+  if (id !== idRelationSelectionnee) {
+    idRelationSelectionnee = id;
+    afficher();
+  }
+}
+
+// Le bouton « Relier » (ou la touche R) : la flèche partira de l'idée sélectionnée,
+// et Valentin choisit ensuite l'idée d'arrivée.
+function commencerRelier() {
+  if (idEnEcriture) terminerEcriture();
+  idRelationSelectionnee = null;
+  enReliant = true;
+  afficher();
+  svg.querySelector(`[data-id="${idSelectionnee}"]`)?.focus({ preventScroll: true });
+}
+
+function arreterRelier() {
+  enReliant = false;
+  afficher();
+}
+
+// Crée la flèche de l'idée sélectionnée vers l'idée « idArrivee », la sélectionne,
+// et met le clavier dans le champ « Libellé » pour pouvoir l'écrire tout de suite.
+function relierVers(idArrivee) {
+  enReliant = false;
+  if (idArrivee === idSelectionnee) {
+    afficher(); // relier une idée à elle-même : on abandonne simplement
+    return;
+  }
+  const resultat = ajouterRelation(carte, idSelectionnee, idArrivee);
+  changer(resultat.carte);
+  idRelationSelectionnee = resultat.relation.id;
+  afficher();
+  document.querySelector("#champ-libelle").focus();
+}
+
+boutonRelier.addEventListener("click", () => (enReliant ? arreterRelier() : commencerRelier()));
+
+preparerPanneauRelation({
+  surLibelle: (libelle) => {
+    if (!idRelationSelectionnee) return;
+    const nouvelle = modifierLibelle(carte, idRelationSelectionnee, libelle);
+    if (nouvelle === carte) return; // rien n'a changé : inutile de redessiner
+    changer(nouvelle);
+    afficher();
+  },
+  surInverser: () => {
+    changer(inverserRelation(carte, idRelationSelectionnee));
+    afficher();
+  },
+  surSupprimer: () => supprimerSelection(),
+});
 
 // --- Le clavier -------------------------------------------------------------
 
@@ -200,7 +286,40 @@ document.addEventListener("keydown", (evenement) => {
     document.activeElement === document.body || svg.contains(document.activeElement);
   if (!surLaCarte) return;
 
-  if (evenement.key === "Tab" && !evenement.shiftKey) {
+  // Pendant qu'on relie : Entrée choisit l'idée qui a le clavier, Échap abandonne.
+  if (enReliant) {
+    if (evenement.key === "Escape") {
+      evenement.preventDefault();
+      arreterRelier();
+    } else if (evenement.key === "Enter") {
+      evenement.preventDefault();
+      const groupe = document.activeElement.closest?.(".idee");
+      if (groupe) relierVers(groupe.dataset.id);
+    }
+    return;
+  }
+
+  // Une relation sélectionnée : Suppr l'efface, Entrée ou F2 ouvre son libellé,
+  // Échap revient à l'idée sélectionnée.
+  if (idRelationSelectionnee) {
+    if (evenement.key === "Delete" || evenement.key === "Backspace") {
+      evenement.preventDefault();
+      supprimerSelection();
+    } else if (evenement.key === "Enter" || evenement.key === "F2") {
+      evenement.preventDefault();
+      document.querySelector("#champ-libelle").focus();
+    } else if (evenement.key === "Escape") {
+      evenement.preventDefault();
+      surClicIdee(idSelectionnee);
+      svg.querySelector(`[data-id="${idSelectionnee}"]`)?.focus({ preventScroll: true });
+    }
+    return;
+  }
+
+  if (evenement.key.toLowerCase() === "r" && !ctrl && !evenement.altKey) {
+    evenement.preventDefault();
+    commencerRelier();
+  } else if (evenement.key === "Tab" && !evenement.shiftKey) {
     evenement.preventDefault();
     ajouterEnfantEtEcrire();
   } else if (evenement.key === "Enter") {
@@ -237,6 +356,25 @@ svg.addEventListener("pointerdown", (evenement) => {
   if (evenement.button !== 0) return;
   const groupe = evenement.target.closest(".idee");
   const depart = pointEcran(evenement);
+  // Pendant qu'on relie : un clic sur une idée crée la flèche, ailleurs il abandonne.
+  if (enReliant) {
+    evenement.preventDefault();
+    if (groupe) relierVers(groupe.dataset.id);
+    else arreterRelier();
+    return;
+  }
+  const groupeRelation = evenement.target.closest("[data-relation]"); // la flèche ou son libellé
+  if (groupeRelation) {
+    evenement.preventDefault();
+    const id = groupeRelation.dataset.relation;
+    // Double-clic sur une flèche : on écrit son libellé.
+    const doubleClic = dernierClic.id === id && evenement.timeStamp - dernierClic.temps < 400;
+    dernierClic = { id, temps: evenement.timeStamp };
+    surClicRelation(id);
+    if (doubleClic) document.querySelector("#champ-libelle").focus();
+    else svg.querySelector(`[data-relation="${id}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (groupe) {
     const idee = trouverIdee(carte, groupe.dataset.id);
     // Deux clics rapprochés sur la même idée = double-clic : on écrit dedans.
@@ -256,6 +394,10 @@ svg.addEventListener("pointerdown", (evenement) => {
   } else {
     dernierClic = { id: null, temps: 0 };
     if (idEnEcriture) terminerEcriture();
+    if (idRelationSelectionnee) {
+      idRelationSelectionnee = null; // un clic sur le fond désélectionne la flèche
+      afficher();
+    }
     geste = { type: "fond", dernier: depart, aBouge: false };
   }
   svg.setPointerCapture(evenement.pointerId); // on suit la souris même si elle sort de la carte
@@ -357,6 +499,8 @@ function ouvrirCarte(carteOuverte) {
   carte = carteOuverte;
   historique = creerHistorique(carte); // l'historique repart de zéro pour chaque carte
   idSelectionnee = ideeCentrale(carte).id;
+  idRelationSelectionnee = null;
+  enReliant = false;
   idEnEcriture = null;
   champ.hidden = true;
   ecranBibliotheque.hidden = true;

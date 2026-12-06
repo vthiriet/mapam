@@ -28,42 +28,57 @@
       <h1 id="nom-carte" class="nom-carte">Ma carte</h1>
       <button id="annuler" class="bouton-secondaire" type="button" aria-keyshortcuts="Control+Z">Annuler</button>
       <button id="retablir" class="bouton-secondaire" type="button" aria-keyshortcuts="Control+Y">Rétablir</button>
+      <button id="relier" class="bouton-secondaire" type="button" aria-pressed="false" aria-keyshortcuts="R">Relier</button>
       <button id="ajouter-idee" class="bouton-principal" type="button">Ajouter une idée</button>
     </header>
     <main class="zone-carte">
       <svg id="carte" class="carte" role="group" aria-label="Carte"></svg>
       <aside class="panneau" aria-labelledby="titre-panneau">
         <h2 id="titre-panneau" class="titre-panneau">Idée sélectionnée</h2>
-        <section class="section-panneau">
-          <h3 class="sous-titre-panneau">Couleur</h3>
-          <div id="nuancier" class="nuancier" role="group" aria-label="Couleur de l'idée"></div>
-        </section>
-        <section class="section-panneau">
-          <h3 class="sous-titre-panneau"><label for="champ-icone">Icône</label></h3>
-          <div class="ligne-icone">
-            <input id="champ-icone" class="champ-icone" type="text" maxlength="16" placeholder="Un emoji" autocomplete="off">
-            <button id="retirer-icone" class="bouton-secondaire" type="button">Retirer</button>
-          </div>
-          <div id="suggestions-icones" class="suggestions-icones" role="group" aria-label="Icônes proposées"></div>
-        </section>
-        <section class="section-panneau">
-          <h3 class="sous-titre-panneau"><label for="champ-note">Note</label></h3>
-          <textarea id="champ-note" class="champ-panneau champ-note" rows="4" placeholder="Des détails, des idées en vrac…"></textarea>
-        </section>
-        <section class="section-panneau">
-          <h3 class="sous-titre-panneau"><label for="champ-lien">Lien web</label></h3>
-          <input id="champ-lien" class="champ-panneau" type="text" inputmode="url" placeholder="fr.wikipedia.org/…" autocomplete="off" aria-describedby="erreur-lien">
-          <p id="erreur-lien" class="erreur" role="alert" hidden></p>
-          <a id="ouvrir-lien" class="ouvrir-lien" href="#" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien ↗</a>
-        </section>
+        <div id="panneau-relation" hidden>
+          <p id="de-vers" class="de-vers"></p>
+          <section class="section-panneau">
+            <h3 class="sous-titre-panneau"><label for="champ-libelle">Libellé</label></h3>
+            <input id="champ-libelle" class="champ-panneau" type="text" maxlength="80" placeholder="Par exemple : explique, cause…" autocomplete="off">
+          </section>
+          <section class="section-panneau actions-relation">
+            <button id="inverser-relation" class="bouton-secondaire" type="button">⇄ Inverser le sens</button>
+            <button id="supprimer-relation" class="bouton-secondaire" type="button">Supprimer la relation</button>
+          </section>
+        </div>
+        <div id="panneau-idee">
+          <section class="section-panneau">
+            <h3 class="sous-titre-panneau">Couleur</h3>
+            <div id="nuancier" class="nuancier" role="group" aria-label="Couleur de l'idée"></div>
+          </section>
+          <section class="section-panneau">
+            <h3 class="sous-titre-panneau"><label for="champ-icone">Icône</label></h3>
+            <div class="ligne-icone">
+              <input id="champ-icone" class="champ-icone" type="text" maxlength="16" placeholder="Un emoji" autocomplete="off">
+              <button id="retirer-icone" class="bouton-secondaire" type="button">Retirer</button>
+            </div>
+            <div id="suggestions-icones" class="suggestions-icones" role="group" aria-label="Icônes proposées"></div>
+          </section>
+          <section class="section-panneau">
+            <h3 class="sous-titre-panneau"><label for="champ-note">Note</label></h3>
+            <textarea id="champ-note" class="champ-panneau champ-note" rows="4" placeholder="Des détails, des idées en vrac…"></textarea>
+          </section>
+          <section class="section-panneau">
+            <h3 class="sous-titre-panneau"><label for="champ-lien">Lien web</label></h3>
+            <input id="champ-lien" class="champ-panneau" type="text" inputmode="url" placeholder="fr.wikipedia.org/…" autocomplete="off" aria-describedby="erreur-lien">
+            <p id="erreur-lien" class="erreur" role="alert" hidden></p>
+            <a id="ouvrir-lien" class="ouvrir-lien" href="#" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien ↗</a>
+          </section>
+        </div>
       </aside>
       <div class="commandes-vue" role="group" aria-label="Vue">
         <button id="zoom-moins" class="bouton-vue" type="button" aria-label="Zoom arrière">−</button>
         <button id="zoom-plus" class="bouton-vue" type="button" aria-label="Zoom avant">+</button>
         <button id="recentrer" class="bouton-vue bouton-vue-texte" type="button">Recentrer</button>
       </div>
+      <p id="message-relier" class="message-relier" role="status" hidden>Clique sur l'idée où arrive la flèche · Échap pour annuler</p>
       <input id="champ-texte" class="champ-texte" type="text" aria-label="Texte de l'idée" hidden>
-      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer · Suppr : supprimer · Ctrl+Z : annuler · Glisser : déplacer une idée ou la carte · Molette : zoomer</p>
+      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer · R : relier à une autre idée · Suppr : supprimer · Ctrl+Z : annuler · Glisser : déplacer une idée ou la carte · Molette : zoomer</p>
     </main>
   </div>
 </body>

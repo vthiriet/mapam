@@ -296,3 +296,75 @@ export function modifierLien(carte, id, texte) {
   if ((idee?.lien ?? "") === lien) return carte;
   return changerIdee(carte, id, { lien: lien === "" ? undefined : lien });
 }
+
+// ---------------------------------------------------------------------------
+// Les relations : des flèches libres d'une idée vers une autre
+// ---------------------------------------------------------------------------
+
+// Renvoie la relation qui porte cet identifiant, ou undefined.
+export function trouverRelation(carte, id) {
+  return carte.relations.find((r) => r.id === id);
+}
+
+// Ajoute une relation de l'idée « origine » vers l'idée « destination ».
+// Renvoie { carte, relation }. Une idée ne peut pas être reliée à elle-même,
+// ni à une idée qui n'existe pas. Si la même flèche existe déjà, on la renvoie
+// sans en ajouter une deuxième.
+export function ajouterRelation(carte, origine, destination, libelle = "") {
+  if (origine === destination) {
+    throw new Error("Une idée ne peut pas être reliée à elle-même.");
+  }
+  for (const id of [origine, destination]) {
+    if (!trouverIdee(carte, id)) {
+      throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+    }
+  }
+  const existante = carte.relations.find((r) => r.origine === origine && r.destination === destination);
+  if (existante) return { carte, relation: existante };
+  const relation = { id: nouvelIdentifiant(), origine, destination, libelle: libelle.trim() };
+  return {
+    carte: { ...carte, modifieeLe: new Date().toISOString(), relations: [...carte.relations, relation] },
+    relation,
+  };
+}
+
+// Renvoie une nouvelle carte où la relation « id » a reçu les changements donnés.
+function changerRelation(carte, id, changements) {
+  if (!trouverRelation(carte, id)) {
+    throw new Error(`Aucune relation ne porte l'identifiant « ${id} ».`);
+  }
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    relations: carte.relations.map((r) => (r.id === id ? { ...r, ...changements } : r)),
+  };
+}
+
+// Écrit le libellé d'une relation (le petit texte sur la flèche).
+// Un texte vide efface le libellé.
+export function modifierLibelle(carte, id, libelle) {
+  const propre = (libelle ?? "").trim();
+  if (trouverRelation(carte, id)?.libelle === propre) return carte;
+  return changerRelation(carte, id, { libelle: propre });
+}
+
+// Inverse le sens d'une relation : la pointe passe de l'autre côté.
+export function inverserRelation(carte, id) {
+  const relation = trouverRelation(carte, id);
+  if (!relation) {
+    throw new Error(`Aucune relation ne porte l'identifiant « ${id} ».`);
+  }
+  return changerRelation(carte, id, { origine: relation.destination, destination: relation.origine });
+}
+
+// Supprime une relation, sans toucher aux idées qu'elle reliait.
+export function supprimerRelation(carte, id) {
+  if (!trouverRelation(carte, id)) {
+    throw new Error(`Aucune relation ne porte l'identifiant « ${id} ».`);
+  }
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    relations: carte.relations.filter((r) => r.id !== id),
+  };
+}
