@@ -68,6 +68,21 @@ body {
   height: 100%;
 }
 
+/* Le champ où l'on écrit le texte d'une idée, posé par-dessus elle. */
+.champ-texte {
+  position: absolute;
+  padding: 0 calc(var(--espace) * 1.5);
+  border: 3px solid var(--accent);
+  border-radius: var(--arrondi-idee);
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-size: 15px;
+  text-align: center;
+  outline: none;
+}
+.champ-texte[hidden] { display: none; }
+
 .aide {
   position: absolute;
   left: calc(var(--espace) * 3);
@@ -94,4 +109,4 @@ body {
 
 /* L'idée sélectionnée : un contour épais vert sauge (la couleur n'est pas le seul signe). */
 .idee-selectionnee rect { stroke: var(--accent); stroke-width: 3; }
-.idee:focus-visible rect { stroke: var(--texte); stroke-width: 3; stroke-dasharray: 4 3; }
+.idee:focus-visible:not(.idee-selectionnee) rect { stroke: var(--texte); stroke-width: 3; stroke-dasharray: 4 3; }
