@@ -196,10 +196,8 @@ body {
 .branche {
   fill: none;
   stroke: var(--branche);
-  stroke-width: 2.5;
   stroke-linecap: round;
 }
-.branche-centrale { stroke-width: 3.5; }
 
 .idee { cursor: pointer; outline: none; }
 .idee rect { fill: var(--idee-defaut); }
@@ -351,3 +349,11 @@ body {
 .choix-disposition button { min-height: 44px; }
 .aide-panneau { margin: var(--espace) 0; font-size: 13px; color: var(--texte-secondaire); line-height: 1.4; }
 .bouton-large { width: 100%; min-height: 44px; }
+
+/* Réglages de la carte (visibles quand l'idée centrale est sélectionnée). */
+.reglages-carte { border-top: 1px solid var(--bordure); padding-top: calc(var(--espace) * 2); }
+.curseur-espacement { width: 100%; accent-color: var(--accent); min-height: 32px; }
+.bornes-curseur { display: flex; justify-content: space-between; font-size: 13px; color: var(--texte-secondaire); }
+.case-reglage { display: flex; gap: var(--espace); align-items: flex-start; margin-top: calc(var(--espace) * 1.5); font-size: 15px; cursor: pointer; }
+.case-reglage input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.case-reglage small { display: block; font-size: 13px; color: var(--texte-secondaire); }

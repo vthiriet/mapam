@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creerCarte, ideeCentrale, ajouterIdeeEnfant, deplacerIdee, trouverIdee } from "../src/carte.js";
+import { creerCarte, ideeCentrale, ajouterIdeeEnfant, deplacerIdee, trouverIdee, centreDe } from "../src/carte.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte, ECHELLE_MAX, ECHELLE_MIN } from "../src/vue.js";
 
 test("déplacer une idée change sa position, sans toucher la carte d'origine", () => {
@@ -18,11 +18,11 @@ test("déplacer une idée qui n'existe pas est refusé", () => {
 });
 
 test("une petite carte recentrée est au milieu de l'écran, à taille réelle", () => {
-  const carte = creerCarte("Vacances"); // une idée de 160 × 48 en (0, 0)
+  const carte = creerCarte("Vacances"); // une seule idée, en (0, 0)
   const vue = vueCentree(carte, 1000, 600);
   assert.equal(vue.echelle, 1);
   const milieu = ecranVersCarte(vue, { x: 500, y: 300 });
-  assert.deepEqual(milieu, { x: 80, y: 24 }); // le centre de l'idée
+  assert.deepEqual(milieu, centreDe(ideeCentrale(carte))); // le centre de l'idée
 });
 
 test("une grande carte recentrée est réduite pour tenir à l'écran", () => {

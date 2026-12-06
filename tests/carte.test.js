@@ -29,8 +29,8 @@ test("une carte porte un identifiant et le numéro de version du format", () => 
 import {
   ajouterIdeeEnfant,
   ideesEnfants,
-  LARGEUR_IDEE,
   HAUTEUR_IDEE,
+  rectangleDe,
 } from "../src/carte.js";
 
 // Petite aide : ajoute plusieurs idées enfants d'affilée sous la même idée parente.
@@ -73,7 +73,7 @@ test("une idée enfant se place à droite de son idée parente", () => {
   const carte = creerCarte("Vacances");
   const centrale = ideeCentrale(carte);
   const { idee } = ajouterIdeeEnfant(carte, centrale.id, "Italie");
-  assert.ok(idee.position.x > centrale.position.x + LARGEUR_IDEE);
+  assert.ok(idee.position.x > centrale.position.x + rectangleDe(centrale).largeur);
 });
 
 test("les idées placées automatiquement ne se chevauchent jamais", () => {
@@ -87,10 +87,10 @@ test("les idées placées automatiquement ne se chevauchent jamais", () => {
   const idees = carte.idees;
   for (let i = 0; i < idees.length; i++) {
     for (let j = i + 1; j < idees.length; j++) {
-      const a = idees[i].position;
-      const b = idees[j].position;
+      const a = rectangleDe(idees[i]);
+      const b = rectangleDe(idees[j]);
       const separees =
-        Math.abs(a.x - b.x) >= LARGEUR_IDEE || Math.abs(a.y - b.y) >= HAUTEUR_IDEE;
+        a.x + a.largeur <= b.x || b.x + b.largeur <= a.x || Math.abs(a.y - b.y) >= HAUTEUR_IDEE;
       assert.ok(separees, `« ${idees[i].texte} » chevauche « ${idees[j].texte} »`);
     }
   }

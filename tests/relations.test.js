@@ -94,9 +94,10 @@ test("supprimer une idée supprime les relations qui la touchent", () => {
 
 test("la flèche part du bord de l'idée d'origine et s'arrête avant le bord de la destination", async () => {
   const { geometrieRelation } = await import("../src/affichage.js");
-  const { LARGEUR_IDEE, HAUTEUR_IDEE } = await import("../src/carte.js");
-  const origine = { position: { x: 0, y: 0 } };
-  const destination = { position: { x: 400, y: 0 } };
+  const { HAUTEUR_IDEE, largeurDe } = await import("../src/carte.js");
+  const origine = { texte: "Origine", parente: "p", position: { x: 0, y: 0 } };
+  const destination = { texte: "Destination", parente: "p", position: { x: 400, y: 0 } };
+  const LARGEUR_IDEE = largeurDe(origine);
   const { d, milieu } = geometrieRelation(origine, destination);
   const nombres = d.match(/-?\d+(\.\d+)?/g).map(Number);
   const [x1, , , , x2] = nombres;
