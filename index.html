@@ -10,9 +10,21 @@
   <script type="module" src="src/main.js"></script>
 </head>
 <body>
-  <div class="editeur">
-    <header class="barre">
+  <div id="bibliotheque" class="bibliotheque" hidden>
+    <main class="page">
       <p class="marque">Mapam</p>
+      <div class="entete-bibliotheque">
+        <h1>Tes cartes</h1>
+        <button id="nouvelle-carte" class="bouton-principal" type="button">Nouvelle carte</button>
+      </div>
+      <p id="bibliotheque-vide" class="vide">Tu n'as encore aucune carte. Clique sur « Nouvelle carte » pour commencer.</p>
+      <ul id="liste-cartes" class="liste-cartes"></ul>
+    </main>
+  </div>
+
+  <div id="editeur" class="editeur" hidden>
+    <header class="barre">
+      <a class="retour" href="#">← Bibliothèque</a>
       <h1 id="nom-carte" class="nom-carte">Ma carte</h1>
       <button id="annuler" class="bouton-secondaire" type="button" aria-keyshortcuts="Control+Z">Annuler</button>
       <button id="retablir" class="bouton-secondaire" type="button" aria-keyshortcuts="Control+Y">Rétablir</button>
