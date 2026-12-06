@@ -156,3 +156,45 @@ export function deplacerIdee(carte, id, position) {
     ),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Supprimer une idée
+// ---------------------------------------------------------------------------
+
+// Renvoie les identifiants d'une idée et de toute sa descendance
+// (ses idées enfants, leurs enfants, et ainsi de suite).
+export function idsDescendance(carte, id) {
+  const ids = new Set([id]);
+  let ajoute = true;
+  while (ajoute) {
+    ajoute = false;
+    for (const idee of carte.idees) {
+      if (idee.parente !== null && ids.has(idee.parente) && !ids.has(idee.id)) {
+        ids.add(idee.id);
+        ajoute = true;
+      }
+    }
+  }
+  return ids;
+}
+
+// Supprime une idée, toute sa descendance, et toutes les relations qui touchent
+// l'une de ces idées. L'idée centrale ne peut pas être supprimée.
+export function supprimerIdee(carte, id) {
+  const idee = trouverIdee(carte, id);
+  if (!idee) {
+    throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  }
+  if (idee.parente === null) {
+    throw new Error("L'idée centrale ne peut pas être supprimée.");
+  }
+  const aSupprimer = idsDescendance(carte, id);
+  return {
+    ...carte,
+    modifieeLe: new Date().toISOString(),
+    idees: carte.idees.filter((i) => !aSupprimer.has(i.id)),
+    relations: carte.relations.filter(
+      (r) => !aSupprimer.has(r.origine) && !aSupprimer.has(r.destination),
+    ),
+  };
+}
