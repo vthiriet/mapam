@@ -38,15 +38,25 @@ test("par défaut, l'idée centrale répartit ses enfants tout autour, les autre
   assert.equal(dispositionDe(trouverIdee(c2, ids[0])), "cote");
 });
 
-test("les nouvelles idées enfants de l'idée centrale alternent à droite et à gauche", () => {
+// Le côté de l'idée centrale où se trouve une idée : "haut", "droite", "bas" ou "gauche".
+function coteDe(carte, id) {
+  const c = centre(ideeCentrale(carte));
+  const i = trouverIdee(carte, id);
+  const p = centre(i);
+  if (i.axe === "v") return p.y < c.y ? "haut" : "bas";
+  return p.x > c.x ? "droite" : "gauche";
+}
+
+test("quatre idées enfants de l'idée centrale se répartissent sur ses quatre côtés", () => {
   const carte = creerCarte();
   const centrale = ideeCentrale(carte);
   const { carte: c2, ids } = avecEnfants(carte, centrale.id, 4);
-  const cx = centre(centrale).x;
-  const xs = ids.map((id) => centre(trouverIdee(c2, id)).x);
-  assert.ok(xs[0] > cx && xs[2] > cx, "la 1re et la 3e à droite");
-  assert.ok(xs[1] < cx && xs[3] < cx, "la 2e et la 4e à gauche");
-  aucunChevauchement(c2);
+  const c3 = harmoniser(c2, centrale.id);
+  assert.deepEqual(ids.map((id) => coteDe(c3, id)).sort(), ["bas", "droite", "gauche", "haut"]);
+  // Celles du haut et du bas sont bien au-dessus et en dessous de l'idée centrale.
+  const haut = trouverIdee(c3, ids.find((id) => coteDe(c3, id) === "haut"));
+  assert.ok(haut.position.y + HAUTEUR_IDEE < ideeCentrale(c3).position.y);
+  aucunChevauchement(c3);
 });
 
 test("vingt idées enfants autour de l'idée centrale ne se chevauchent pas", () => {
@@ -63,7 +73,7 @@ test("les enfants d'une idée placée à gauche partent vers la gauche", () => {
   for (const id of petits) assert.ok(trouverIdee(c3, id).position.x < gauche.position.x);
 });
 
-test("réharmoniser répartit autour une carte dont toutes les idées sont à droite", () => {
+test("réharmoniser répartit sur les quatre côtés une carte dont toutes les idées sont à droite", () => {
   let carte = creerCarte();
   const centrale = ideeCentrale(carte);
   // Une ancienne carte : 6 idées en colonne à droite.
@@ -71,11 +81,27 @@ test("réharmoniser répartit autour une carte dont toutes les idées sont à dr
   const { carte: c2, ids } = avecEnfants(carte, centrale.id, 6);
   let c3 = { ...c2, idees: c2.idees.map((i) => (i.parente === null ? { ...i, disposition: undefined } : i)) };
   c3 = harmoniser(c3, centrale.id);
-  const aDroite = ids.filter((id) => centre(trouverIdee(c3, id)).x > centre(centrale).x);
-  assert.equal(aDroite.length, 3);
+  const compte = {};
+  for (const id of ids) compte[coteDe(c3, id)] = (compte[coteDe(c3, id)] ?? 0) + 1;
+  assert.deepEqual(compte, { haut: 1, droite: 2, bas: 1, gauche: 2 });
   aucunChevauchement(c3);
   // L'idée centrale ne bouge pas.
   assert.deepEqual(ideeCentrale(c3).position, centrale.position);
+});
+
+test("la descendance d'une idée du haut pousse vers le haut, en rangée", () => {
+  let carte = creerCarte();
+  const centrale = ideeCentrale(carte);
+  const r = avecEnfants(carte, centrale.id, 4);
+  carte = harmoniser(r.carte, centrale.id);
+  const haut = r.ids.find((id) => coteDe(carte, id) === "haut");
+  const r2 = avecEnfants(carte, haut, 3);
+  carte = harmoniser(r2.carte, centrale.id);
+  const parente = trouverIdee(carte, haut);
+  const petites = r2.ids.map((id) => trouverIdee(carte, id));
+  for (const p of petites) assert.ok(p.position.y < parente.position.y, "au-dessus de leur idée parente");
+  assert.equal(new Set(petites.map((p) => p.position.y)).size, 1, "sur une même rangée");
+  aucunChevauchement(carte);
 });
 
 test("réharmoniser met les idées voisines à la même distance et à écarts égaux", () => {

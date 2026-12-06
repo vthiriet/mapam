@@ -39,7 +39,7 @@ L'ensemble des idées qui se trouvent sous une idée dans l'arbre : ses idées e
 *À éviter* : sous-arbre, sous-branche, branche (réservé au trait)
 
 **Disposition** :
-La façon dont les idées enfants d'une idée sont placées autour d'elle : « sur le côté » (en colonne, vers l'extérieur de la carte) ou « tout autour » (sur un arc de cercle, à la même distance de l'idée). Par défaut, l'idée centrale est « tout autour » et les autres idées « sur le côté ».
+La façon dont les idées enfants d'une idée sont placées autour d'elle : « sur le côté » (en colonne ou en rangée, vers l'extérieur de la carte) ou « tout autour » (pour l'idée centrale : sur ses quatre côtés, en haut, à droite, en bas et à gauche ; pour une autre idée : sur un arc de cercle du côté extérieur). Les branches du haut et du bas poussent vers le haut et vers le bas, avec les idées voisines en rangée. Par défaut, l'idée centrale est « tout autour » et les autres idées « sur le côté ».
 *À éviter* : layout, mise en page, agencement
 
 **Réharmoniser** :

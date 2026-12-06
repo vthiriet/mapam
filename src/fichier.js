@@ -58,6 +58,7 @@ function idee(brute) {
   if (estTexte(brute.lien) && normaliserLien(brute.lien)) propre.lien = normaliserLien(brute.lien);
   if (DISPOSITIONS.includes(brute.disposition)) propre.disposition = brute.disposition;
   if (brute.pliee === true) propre.pliee = true;
+  if (brute.axe === "h" || brute.axe === "v") propre.axe = brute.axe;
   if (brute.suitBranche === false) propre.suitBranche = false;
   return propre;
 }

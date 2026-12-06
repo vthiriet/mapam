@@ -116,8 +116,7 @@ export function pointsBranche(parente, enfant) {
   const lb = largeurDe(enfant);
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  // Les deux idées ne se recouvrent pas en largeur : la branche part sur le côté.
-  if (Math.abs(dx) >= (la + lb) / 2) {
+  if (axeDe(parente, enfant) === "h") {
     const s = Math.sign(dx);
     const x1 = a.x + (s * la) / 2;
     const x2 = b.x - (s * lb) / 2;
@@ -129,4 +128,17 @@ export function pointsBranche(parente, enfant) {
   const y2 = b.y - (s * HAUTEUR_IDEE) / 2;
   const milieu = (y1 + y2) / 2;
   return [{ x: a.x, y: y1 }, { x: a.x, y: milieu }, { x: b.x, y: milieu }, { x: b.x, y: y2 }];
+}
+
+// L'axe d'une branche : "h" si elle part sur le côté de l'idée parente, "v" si elle
+// part du haut ou du bas. Une idée rangée par Mapam a noté son axe ; sinon (idée
+// déplacée à la main, ancienne carte), on regarde où se trouve l'idée enfant :
+// à la verticale si elle est plus éloignée en hauteur qu'en largeur (de bord à bord).
+export function axeDe(parente, enfant) {
+  if (enfant.axe === "h" || enfant.axe === "v") return enfant.axe;
+  const a = centreDe(parente);
+  const b = centreDe(enfant);
+  const ecartLargeur = Math.abs(b.x - a.x) - (largeurDe(parente) + largeurDe(enfant)) / 2;
+  const ecartHauteur = Math.abs(b.y - a.y) - HAUTEUR_IDEE;
+  return ecartHauteur > ecartLargeur ? "v" : "h";
 }

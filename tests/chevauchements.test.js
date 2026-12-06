@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creerCarte, ideeCentrale, ajouterIdeeEnfant, trouverIdee, deplacerIdee, idsDescendance } from "../src/carte.js";
+import { creerCarte, ideeCentrale, ajouterIdeeEnfant, trouverIdee, deplacerIdee, idsDescendance, centreDe } from "../src/carte.js";
 import { harmoniser, harmoniserTout } from "../src/disposition.js";
 import { aDesChevauchements, harmoniserSansChevauchement } from "../src/chevauchements.js";
 
@@ -54,16 +54,18 @@ test("deux branches qui se croisent sont repérées", () => {
 test("réharmoniser une idée décale le reste de la carte si ses branches en chevauchent d'autres", () => {
   let carte = creerCarte();
   const centrale = ideeCentrale(carte);
-  const r = avecEnfants(carte, centrale.id, ["A", "B", "C", "D"]);
+  const r = avecEnfants(carte, centrale.id, ["A", "B", "C", "D", "E", "F"]);
   carte = r.carte;
   for (const id of r.ids) carte = avecEnfants(carte, id, ["x", "y"]).carte;
   carte = harmoniserTout(carte);
-  // A reçoit beaucoup d'idées enfants : rangées seules, elles débordent sur ses voisines.
-  carte = avecEnfants(carte, r.ids[0], ["1", "2", "3", "4", "5", "6", "7", "8"]).carte;
-  const seule = harmoniser(carte, r.ids[0]);
-  assert.equal(aDesChevauchements(seule, tout(seule)), true, "rangée seule, la branche A déborde");
-  const rangee = harmoniserSansChevauchement(carte, r.ids[0]);
-  assert.equal(aDesChevauchements(rangee, idsDescendance(rangee, r.ids[0])), false);
+  // Une idée de droite reçoit beaucoup d'idées enfants : rangées seules, elles débordent sur ses voisines.
+  const cx = centreDe(ideeCentrale(carte)).x;
+  const aDroite = r.ids.find((id) => trouverIdee(carte, id).axe === "h" && centreDe(trouverIdee(carte, id)).x > cx);
+  carte = avecEnfants(carte, aDroite, ["1", "2", "3", "4", "5", "6", "7", "8"]).carte;
+  const seule = harmoniser(carte, aDroite);
+  assert.equal(aDesChevauchements(seule, tout(seule)), true, "rangée seule, la branche déborde");
+  const rangee = harmoniserSansChevauchement(carte, aDroite);
+  assert.equal(aDesChevauchements(rangee, idsDescendance(rangee, aDroite)), false);
 });
 
 test("déplacer une idée emmène toute sa descendance", () => {

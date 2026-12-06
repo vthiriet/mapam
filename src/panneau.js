@@ -92,7 +92,7 @@ export function mettreAJourPanneau(idee, aDesEnfants = false) {
   document.querySelector("#aide-disposition").textContent =
     disposition === "autour"
       ? estCentrale
-        ? "Les idées enfants se répartissent à droite et à gauche, en arc de cercle."
+        ? "Les idées enfants se répartissent sur les quatre côtés : en haut, à droite, en bas et à gauche."
         : "Les idées enfants se répartissent au-dessus, à côté et en dessous."
       : estCentrale
         ? "Les idées enfants partent toutes à droite, en colonne."
