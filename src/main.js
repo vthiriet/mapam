@@ -16,7 +16,10 @@ import {
   modifierTexte,
   deplacerIdee,
   supprimerIdee,
+  modifierCouleur,
+  modifierIcone,
 } from "./carte.js";
+import { preparerPanneau, mettreAJourPanneau } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
@@ -57,6 +60,7 @@ function afficher() {
   boutonAnnuler.disabled = !peutAnnuler(historique);
   boutonRetablir.disabled = !peutRetablir(historique);
   dessinerCarte(svg, carte, idSelectionnee, surClicIdee, vue);
+  mettreAJourPanneau(trouverIdee(carte, idSelectionnee));
   if (idEnEcriture) placerChamp();
 }
 
@@ -221,6 +225,10 @@ function pointEcran(evenement) {
 let geste = null;
 const SEUIL_DEPLACEMENT = 4; // en pixels : en dessous, c'est un simple clic
 let dernierClic = { id: null, temps: 0 };
+// Un clic ailleurs (bouton, panneau…) entre deux clics n'en fait pas un double-clic.
+document.addEventListener("pointerdown", (evenement) => {
+  if (!svg.contains(evenement.target)) dernierClic = { id: null, temps: 0 };
+});
 
 svg.addEventListener("pointerdown", (evenement) => {
   if (evenement.button !== 0) return;
@@ -237,8 +245,13 @@ svg.addEventListener("pointerdown", (evenement) => {
       return;
     }
     surClicIdee(idee.id);
+    // L'idée vient d'être redessinée : on lui donne le clavier, pour que
+    // le prochain raccourci (Suppr, Tab, Ctrl+Z…) ne soit pas perdu.
+    evenement.preventDefault();
+    svg.querySelector(`[data-id="${idee.id}"]`)?.focus({ preventScroll: true });
     geste = { type: "idee", id: idee.id, depart, positionDepart: idee.position, aBouge: false };
   } else {
+    dernierClic = { id: null, temps: 0 };
     if (idEnEcriture) terminerEcriture();
     geste = { type: "fond", dernier: depart, aBouge: false };
   }
@@ -307,6 +320,19 @@ document.querySelector("#recentrer").addEventListener("click", recentrer);
 
 window.addEventListener("resize", () => {
   if (!ecranEditeur.hidden) afficher();
+});
+
+// --- Le panneau de l'idée sélectionnée --------------------------------------------
+
+preparerPanneau({
+  surCouleur: (cle) => {
+    changer(modifierCouleur(carte, idSelectionnee, cle));
+    afficher();
+  },
+  surIcone: (icone) => {
+    changer(modifierIcone(carte, idSelectionnee, icone));
+    afficher();
+  },
 });
 
 // --- Les deux écrans : bibliothèque et éditeur ---------------------------------

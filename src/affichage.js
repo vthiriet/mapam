@@ -58,7 +58,12 @@ function dessinerBranche(parente, enfant, estPresDuCentre) {
 function dessinerIdee(idee, estSelectionnee, surClic) {
   const estCentrale = idee.parente === null;
   const groupe = element("g", {
-    class: ["idee", estCentrale && "idee-centrale", estSelectionnee && "idee-selectionnee"]
+    class: [
+      "idee",
+      `idee-couleur-${idee.couleur ?? "defaut"}`,
+      estCentrale && "idee-centrale",
+      estSelectionnee && "idee-selectionnee",
+    ]
       .filter(Boolean)
       .join(" "),
     transform: `translate(${idee.position.x} ${idee.position.y})`,
@@ -73,7 +78,8 @@ function dessinerIdee(idee, estSelectionnee, surClic) {
     "text-anchor": "middle",
     "dominant-baseline": "central",
   });
-  const lignes = couperEnLignes(idee.texte);
+  // L'icône (un emoji), s'il y en a une, s'écrit devant le texte.
+  const lignes = couperEnLignes(idee.icone ? `${idee.icone} ${idee.texte}` : idee.texte);
   lignes.forEach((contenu, n) => {
     const decalage = (n - (lignes.length - 1) / 2) * HAUTEUR_LIGNE;
     const morceau = element("tspan", { x: LARGEUR_IDEE / 2, y: HAUTEUR_IDEE / 2 + decalage });
