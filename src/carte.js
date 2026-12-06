@@ -124,8 +124,9 @@ export function ajouterIdeeVoisine(carte, id, texte = "Nouvelle idée") {
 // ---------------------------------------------------------------------------
 
 // Place une idée à une nouvelle position (coordonnées de la carte).
-// Ses branches suivent d'elles-mêmes, puisqu'elles sont dessinées
-// à partir des positions des idées. Renvoie une nouvelle carte.
+// Toute sa descendance la suit, pour que la branche garde sa forme harmonieuse.
+// Les branches suivent d'elles-mêmes, puisqu'elles sont dessinées à partir des
+// positions des idées. Renvoie une nouvelle carte.
 export function deplacerIdee(carte, id, position) {
   const idee = trouverIdee(carte, id);
   if (!idee) {
@@ -133,8 +134,7 @@ export function deplacerIdee(carte, id, position) {
   }
   const x = Math.round(position.x);
   const y = Math.round(position.y);
-  // Les idées cachées sous une idée pliée la suivent, pour réapparaître au bon endroit.
-  const suivent = idee.pliee ? idsDescendance(carte, id) : new Set([id]);
+  const suivent = idsDescendance(carte, id);
   const dx = x - idee.position.x;
   const dy = y - idee.position.y;
   return {

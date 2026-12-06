@@ -15,6 +15,7 @@ Mapam est un outil personnel pour créer des cartes heuristiques (en arbre) et c
 - Disposition : par défaut, les idées enfants de l'idée centrale se répartissent tout autour ; dans le panneau, choisis « Sur le côté » ou « Tout autour » pour chaque idée, et « Réharmoniser les branches » pour tout replacer proprement. La largeur de chaque idée s'adapte à son texte.
 - Monter / descendre une idée parmi ses voisines, plier / déplier une descendance, couleur par branche (désactivable idée par idée).
 - Réglages de la carte (sélectionne l'idée centrale) : espacement compact ↔ aéré, rangement automatique, branches de plus en plus fines.
+- Déplacer une idée à la souris emmène toute sa descendance. Ajouter une idée ou réharmoniser décale les autres idées si des branches se chevauchent.
 - Se déplacer : glisser le fond, zoomer à la molette ou avec − et +, bouton « Recentrer ».
 
 ## Raccourcis clavier

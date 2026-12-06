@@ -33,8 +33,9 @@ import {
   plierIdee,
   idsCachees,
 } from "./carte.js";
-import { harmoniser, harmoniserTout, modifierDisposition, modifierEspacement, deplacerParmiVoisines } from "./disposition.js";
+import { harmoniserTout, modifierDisposition, modifierEspacement, deplacerParmiVoisines } from "./disposition.js";
 import { definirMesure } from "./geometrie.js";
+import { harmoniserSansChevauchement } from "./chevauchements.js";
 import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
 import { vueCentree, zoomer, glisser, ecranVersCarte, vueQuiMontre } from "./vue.js";
@@ -99,6 +100,15 @@ function changer(nouvelleCarte) {
 // rangement automatique est activé, toute la carte se réharmonise.
 function ranger(nouvelleCarte) {
   return reglagesDe(nouvelleCarte).rangementAuto ? harmoniserTout(nouvelleCarte) : nouvelleCarte;
+}
+
+// Après l'ajout d'une idée : rangement automatique de toute la carte s'il est activé.
+// Sinon, on range seulement les idées voisines de la nouvelle idée autour de leur
+// idée parente ; si elles chevauchent alors le reste de la carte, on décale de plus
+// en plus loin pour faire de la place (voir chevauchements.js).
+function rangerApresAjout(nouvelleCarte, idee) {
+  if (reglagesDe(nouvelleCarte).rangementAuto) return harmoniserTout(nouvelleCarte);
+  return harmoniserSansChevauchement(nouvelleCarte, idee.parente);
 }
 
 function afficher() {
@@ -185,7 +195,7 @@ function ajouterEnfantEtEcrire() {
   // Une idée pliée se déplie d'abord, pour qu'on voie la nouvelle idée à côté de ses voisines.
   const depart = plierIdee(carte, idSelectionnee, false);
   const resultat = ajouterIdeeEnfant(depart, idSelectionnee);
-  changer(ranger(resultat.carte));
+  changer(rangerApresAjout(resultat.carte, resultat.idee));
   idSelectionnee = resultat.idee.id;
   montrerIdee(resultat.idee.id);
   afficher();
@@ -200,7 +210,7 @@ function ajouterVoisineEtEcrire() {
     return;
   }
   const resultat = ajouterIdeeVoisine(carte, idSelectionnee);
-  changer(ranger(resultat.carte));
+  changer(rangerApresAjout(resultat.carte, resultat.idee));
   idSelectionnee = resultat.idee.id;
   montrerIdee(resultat.idee.id);
   afficher();
@@ -247,7 +257,9 @@ function basculerPliage(id) {
 // Monte (-1) ou descend (+1) l'idée sélectionnée parmi ses voisines.
 function deplacerSelection(sens) {
   if (idEnEcriture) terminerEcriture();
-  changer(deplacerParmiVoisines(carte, idSelectionnee, sens));
+  const parente = trouverIdee(carte, idSelectionnee).parente;
+  if (parente === null) return;
+  changer(harmoniserSansChevauchement(deplacerParmiVoisines(carte, idSelectionnee, sens), parente));
   afficher();
 }
 
@@ -569,14 +581,14 @@ window.addEventListener("resize", () => {
 // Réharmonise les branches qui partent de l'idée sélectionnée, puis montre le résultat.
 function harmoniserSelection() {
   if (idEnEcriture) terminerEcriture();
-  changer(harmoniser(carte, idSelectionnee));
+  changer(harmoniserSansChevauchement(carte, idSelectionnee));
   afficher();
 }
 
 preparerPanneau({
   surDisposition: (disposition) => {
     if (idEnEcriture) terminerEcriture();
-    changer(modifierDisposition(carte, idSelectionnee, disposition));
+    changer(harmoniserSansChevauchement(modifierDisposition(carte, idSelectionnee, disposition), idSelectionnee));
     afficher();
   },
   surHarmoniser: harmoniserSelection,
