@@ -32,6 +32,7 @@ import { vueCentree, zoomer, glisser, ecranVersCarte } from "./vue.js";
 import { dessinerCarte, rectangleAEcran } from "./affichage.js";
 import { enregistrerCarte, lireCarte, listerCartes, supprimerCarte } from "./enregistrement.js";
 import { dessinerBibliotheque } from "./bibliotheque.js";
+import { versFichier, depuisFichier, nomDeFichier, carteAImporter } from "./fichier.js";
 
 const svg = document.querySelector("#carte");
 const zone = document.querySelector(".zone-carte");
@@ -493,6 +494,42 @@ preparerPanneau({
   },
 });
 
+// --- Exporter et importer un fichier .mapam ---------------------------------------
+
+// Exporter : le navigateur télécharge la carte dans un fichier « Nom de la carte.mapam »
+// (en général, il arrive dans le dossier Téléchargements).
+document.querySelector("#exporter").addEventListener("click", () => {
+  if (idEnEcriture) terminerEcriture();
+  const fichier = new Blob([versFichier(carte)], { type: "application/json" });
+  const adresse = URL.createObjectURL(fichier);
+  const lien = document.createElement("a");
+  lien.href = adresse;
+  lien.download = nomDeFichier(carte);
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(adresse), 1000);
+});
+
+// Importer : le bouton ouvre la fenêtre de choix de fichier de l'ordinateur.
+const champFichier = document.querySelector("#fichier-import");
+const erreurImport = document.querySelector("#erreur-import");
+document.querySelector("#importer").addEventListener("click", () => champFichier.click());
+
+champFichier.addEventListener("change", async () => {
+  const fichier = champFichier.files[0];
+  champFichier.value = ""; // pour pouvoir choisir encore le même fichier ensuite
+  if (!fichier) return;
+  erreurImport.hidden = true;
+  try {
+    const lue = depuisFichier(await fichier.text());
+    const carteImportee = carteAImporter(lue, (id) => lireCarte(localStorage, id) !== null);
+    enregistrerCarte(localStorage, carteImportee);
+    location.hash = `carte=${encodeURIComponent(carteImportee.id)}`; // on l'ouvre tout de suite
+  } catch (erreur) {
+    erreurImport.textContent = `« ${fichier.name} » n'a pas pu être importé. ${erreur.message}`;
+    erreurImport.hidden = false;
+  }
+});
+
 // --- Les deux écrans : bibliothèque et éditeur ---------------------------------
 
 function ouvrirCarte(carteOuverte) {
@@ -502,6 +539,7 @@ function ouvrirCarte(carteOuverte) {
   idRelationSelectionnee = null;
   enReliant = false;
   idEnEcriture = null;
+  erreurImport.hidden = true;
   champ.hidden = true;
   ecranBibliotheque.hidden = true;
   ecranEditeur.hidden = false;
