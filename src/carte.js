@@ -42,6 +42,8 @@ export function nomDeCarte(carte) {
 
 // Taille d'une idée à l'écran : voir geometrie.js ; placement des idées : voir disposition.js.
 import { placeLibre } from "./disposition.js";
+import { idsDescendance } from "./arbre.js";
+export { idsDescendance, idsCachees } from "./arbre.js";
 import { largeurDe, positionApresChangement } from "./geometrie.js";
 export { HAUTEUR_IDEE, largeurDe, rectangleDe, centreDe } from "./geometrie.js";
 
@@ -125,14 +127,21 @@ export function ajouterIdeeVoisine(carte, id, texte = "Nouvelle idée") {
 // Ses branches suivent d'elles-mêmes, puisqu'elles sont dessinées
 // à partir des positions des idées. Renvoie une nouvelle carte.
 export function deplacerIdee(carte, id, position) {
-  if (!trouverIdee(carte, id)) {
+  const idee = trouverIdee(carte, id);
+  if (!idee) {
     throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
   }
+  const x = Math.round(position.x);
+  const y = Math.round(position.y);
+  // Les idées cachées sous une idée pliée la suivent, pour réapparaître au bon endroit.
+  const suivent = idee.pliee ? idsDescendance(carte, id) : new Set([id]);
+  const dx = x - idee.position.x;
+  const dy = y - idee.position.y;
   return {
     ...carte,
     modifieeLe: new Date().toISOString(),
     idees: carte.idees.map((i) =>
-      i.id === id ? { ...i, position: { x: Math.round(position.x), y: Math.round(position.y) } } : i,
+      suivent.has(i.id) ? { ...i, position: { x: i.position.x + dx, y: i.position.y + dy } } : i,
     ),
   };
 }
@@ -140,23 +149,6 @@ export function deplacerIdee(carte, id, position) {
 // ---------------------------------------------------------------------------
 // Supprimer une idée
 // ---------------------------------------------------------------------------
-
-// Renvoie les identifiants d'une idée et de toute sa descendance
-// (ses idées enfants, leurs enfants, et ainsi de suite).
-export function idsDescendance(carte, id) {
-  const ids = new Set([id]);
-  let ajoute = true;
-  while (ajoute) {
-    ajoute = false;
-    for (const idee of carte.idees) {
-      if (idee.parente !== null && ids.has(idee.parente) && !ids.has(idee.id)) {
-        ids.add(idee.id);
-        ajoute = true;
-      }
-    }
-  }
-  return ids;
-}
 
 // Supprime une idée, toute sa descendance, et toutes les relations qui touchent
 // l'une de ces idées. L'idée centrale ne peut pas être supprimée.
@@ -385,4 +377,52 @@ export function modifierReglage(carte, nom, valeur) {
     modifieeLe: new Date().toISOString(),
     reglages: nettoyerReglages({ ...carte.reglages, [nom]: valeur }),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Couleur par branche
+// ---------------------------------------------------------------------------
+
+// La couleur avec laquelle une idée est dessinée. Une idée qui a sa propre couleur
+// la garde. Sinon, elle prend la couleur de sa branche (celle de son idée parente),
+// sauf si on lui a retiré cette option. L'idée centrale ne transmet pas sa couleur :
+// chaque branche qui part du centre a la sienne. Renvoie une clé de COULEURS.
+export function couleurAffichee(carte, idee) {
+  if (idee.couleur) return idee.couleur;
+  if (idee.parente === null || idee.suitBranche === false) return "defaut";
+  const parente = trouverIdee(carte, idee.parente);
+  if (!parente || parente.parente === null) return "defaut";
+  return couleurAffichee(carte, parente);
+}
+
+// Vrai si l'idée prend la couleur de sa branche quand elle n'a pas de couleur à elle.
+export function suitSaBranche(idee) {
+  return idee.parente !== null && idee.suitBranche !== false;
+}
+
+// Donne ou retire à une idée l'option « prendre la couleur de sa branche ».
+export function modifierSuitBranche(carte, id, suit) {
+  const idee = trouverIdee(carte, id);
+  if (!idee) throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  if (suitSaBranche(idee) === suit || idee.parente === null) return carte;
+  return changerIdee(carte, id, { suitBranche: suit ? undefined : false });
+}
+
+// ---------------------------------------------------------------------------
+// Plier et déplier une descendance
+// ---------------------------------------------------------------------------
+
+// Plie (cache toute sa descendance) ou déplie une idée. Une idée sans idée enfant
+// ne peut pas être pliée. Renvoie une nouvelle carte.
+export function plierIdee(carte, id, pliee) {
+  const idee = trouverIdee(carte, id);
+  if (!idee) throw new Error(`Aucune idée ne porte l'identifiant « ${id} ».`);
+  if (Boolean(idee.pliee) === pliee) return carte;
+  if (pliee && ideesEnfants(carte, id).length === 0) return carte;
+  return changerIdee(carte, id, { pliee: pliee ? true : undefined });
+}
+
+// Le nombre d'idées cachées sous une idée pliée (toute sa descendance).
+export function nombreCachees(carte, id) {
+  return idsDescendance(carte, id).size - 1;
 }

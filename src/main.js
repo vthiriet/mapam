@@ -29,8 +29,11 @@ import {
   supprimerRelation,
   reglagesDe,
   modifierReglage,
+  modifierSuitBranche,
+  plierIdee,
+  idsCachees,
 } from "./carte.js";
-import { harmoniser, harmoniserTout, modifierDisposition, modifierEspacement } from "./disposition.js";
+import { harmoniser, harmoniserTout, modifierDisposition, modifierEspacement, deplacerParmiVoisines } from "./disposition.js";
 import { definirMesure } from "./geometrie.js";
 import { preparerPanneau, preparerPanneauRelation, montrerPanneau, effacerErreurLien } from "./panneau.js";
 import { creerHistorique, ajouterEtat, annuler, retablir, peutAnnuler, peutRetablir } from "./historique.js";
@@ -179,7 +182,9 @@ function montrerIdee(id) {
 }
 
 function ajouterEnfantEtEcrire() {
-  const resultat = ajouterIdeeEnfant(carte, idSelectionnee);
+  // Une idée pliée se déplie d'abord, pour qu'on voie la nouvelle idée à côté de ses voisines.
+  const depart = plierIdee(carte, idSelectionnee, false);
+  const resultat = ajouterIdeeEnfant(depart, idSelectionnee);
   changer(ranger(resultat.carte));
   idSelectionnee = resultat.idee.id;
   montrerIdee(resultat.idee.id);
@@ -223,6 +228,29 @@ function supprimerSelection() {
   afficher();
 }
 
+// Si l'idée sélectionnée est cachée sous une idée pliée, on sélectionne
+// à la place l'idée visible la plus proche au-dessus d'elle.
+function selectionVisible() {
+  const cachees = idsCachees(carte);
+  while (cachees.has(idSelectionnee)) idSelectionnee = trouverIdee(carte, idSelectionnee).parente;
+}
+
+// Plie ou déplie une idée.
+function basculerPliage(id) {
+  if (idEnEcriture) terminerEcriture();
+  const idee = trouverIdee(carte, id);
+  changer(ranger(plierIdee(carte, id, !idee.pliee)));
+  selectionVisible();
+  afficher();
+}
+
+// Monte (-1) ou descend (+1) l'idée sélectionnée parmi ses voisines.
+function deplacerSelection(sens) {
+  if (idEnEcriture) terminerEcriture();
+  changer(deplacerParmiVoisines(carte, idSelectionnee, sens));
+  afficher();
+}
+
 // Remplace la carte par un état de l'historique (après Annuler ou Rétablir).
 function revenirA(nouvelHistorique) {
   if (idEnEcriture) terminerEcriture();
@@ -230,6 +258,7 @@ function revenirA(nouvelHistorique) {
   carte = historique.present;
   enregistrerCarte(localStorage, carte);
   if (!trouverIdee(carte, idSelectionnee)) idSelectionnee = ideeCentrale(carte).id;
+  selectionVisible();
   if (!trouverRelation(carte, idRelationSelectionnee)) idRelationSelectionnee = null;
   afficher();
 }
@@ -370,6 +399,12 @@ document.addEventListener("keydown", (evenement) => {
   } else if (evenement.key.toLowerCase() === "h" && !ctrl && !evenement.altKey) {
     evenement.preventDefault();
     harmoniserSelection();
+  } else if (evenement.key.toLowerCase() === "p" && !ctrl && !evenement.altKey) {
+    evenement.preventDefault();
+    basculerPliage(idSelectionnee);
+  } else if (evenement.altKey && (evenement.key === "ArrowUp" || evenement.key === "ArrowDown")) {
+    evenement.preventDefault();
+    deplacerSelection(evenement.key === "ArrowUp" ? -1 : 1);
   } else if (evenement.key === "Tab" && !evenement.shiftKey) {
     evenement.preventDefault();
     ajouterEnfantEtEcrire();
@@ -412,6 +447,15 @@ svg.addEventListener("pointerdown", (evenement) => {
     evenement.preventDefault();
     if (groupe) relierVers(groupe.dataset.id);
     else arreterRelier();
+    return;
+  }
+  const pastille = evenement.target.closest("[data-plier]"); // la pastille « +3 » d'une idée pliée
+  if (pastille) {
+    evenement.preventDefault();
+    idSelectionnee = pastille.dataset.plier;
+    idRelationSelectionnee = null;
+    basculerPliage(pastille.dataset.plier);
+    svg.querySelector(`[data-id="${idSelectionnee}"]`)?.focus({ preventScroll: true });
     return;
   }
   const groupeRelation = evenement.target.closest("[data-relation]"); // la flèche ou son libellé
@@ -536,6 +580,13 @@ preparerPanneau({
     afficher();
   },
   surHarmoniser: harmoniserSelection,
+  surMonter: () => deplacerSelection(-1),
+  surDescendre: () => deplacerSelection(1),
+  surPlier: () => basculerPliage(idSelectionnee),
+  surSuitBranche: (suit) => {
+    changer(modifierSuitBranche(carte, idSelectionnee, suit));
+    afficher();
+  },
   surReglage: (nom, valeur) => {
     if (nom === "espacement") changer(modifierEspacement(carte, valeur));
     else changer(ranger(modifierReglage(carte, nom, valeur)));

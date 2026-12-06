@@ -6,6 +6,7 @@
 // Ces fonctions ne touchent pas à l'écran : on peut les tester toutes seules.
 
 import { HAUTEUR_IDEE, largeurDe } from "./geometrie.js";
+import { idsCachees } from "./arbre.js";
 
 export const ECHELLE_MIN = 0.25;
 export const ECHELLE_MAX = 3;
@@ -13,9 +14,11 @@ const MARGE = 48; // espace laissé autour de la carte quand on la recentre
 
 // Le plus petit rectangle qui contient toutes les idées de la carte.
 export function bornesCarte(carte) {
-  const xs = carte.idees.map((i) => i.position.x);
-  const droites = carte.idees.map((i) => i.position.x + largeurDe(i));
-  const ys = carte.idees.map((i) => i.position.y);
+  const cachees = idsCachees(carte);
+  const visibles = carte.idees.filter((i) => !cachees.has(i.id));
+  const xs = visibles.map((i) => i.position.x);
+  const droites = visibles.map((i) => i.position.x + largeurDe(i));
+  const ys = visibles.map((i) => i.position.y);
   const gauche = Math.min(...xs);
   const haut = Math.min(...ys);
   return {

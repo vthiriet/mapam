@@ -357,3 +357,13 @@ body {
 .case-reglage { display: flex; gap: var(--espace); align-items: flex-start; margin-top: calc(var(--espace) * 1.5); font-size: 15px; cursor: pointer; }
 .case-reglage input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .case-reglage small { display: block; font-size: 13px; color: var(--texte-secondaire); }
+
+/* La pastille « +3 » d'une idée pliée. */
+.pastille-pliee { cursor: pointer; pointer-events: all; }
+.pastille-pliee rect { fill: var(--surface); stroke: var(--branche); stroke-width: 1.5; }
+.pastille-pliee text { font-size: 13px; font-weight: 700; fill: var(--texte); }
+
+/* Monter / descendre, plier : deux boutons côte à côte. */
+.deux-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace); }
+.deux-boutons button { min-height: 44px; }
+.marge-haut { margin-top: var(--espace); }

@@ -61,6 +61,14 @@
             </div>
             <p id="aide-disposition" class="aide-panneau"></p>
             <button id="reharmoniser" class="bouton-secondaire bouton-large" type="button" aria-keyshortcuts="H">Réharmoniser les branches</button>
+            <button id="plier" class="bouton-secondaire bouton-large marge-haut" type="button" aria-keyshortcuts="P">Plier</button>
+          </section>
+          <section id="section-voisines" class="section-panneau">
+            <h3 class="sous-titre-panneau" id="titre-voisines">Place parmi ses voisines</h3>
+            <div class="deux-boutons" role="group" aria-labelledby="titre-voisines">
+              <button id="monter" class="bouton-secondaire" type="button" aria-keyshortcuts="Alt+ArrowUp">↑ Monter</button>
+              <button id="descendre" class="bouton-secondaire" type="button" aria-keyshortcuts="Alt+ArrowDown">↓ Descendre</button>
+            </div>
           </section>
           <section id="reglages-carte" class="section-panneau reglages-carte" hidden>
             <h3 class="sous-titre-panneau">Réglages de la carte</h3>
@@ -79,6 +87,10 @@
           <section class="section-panneau">
             <h3 class="sous-titre-panneau">Couleur</h3>
             <div id="nuancier" class="nuancier" role="group" aria-label="Couleur de l'idée"></div>
+            <label id="ligne-suit-branche" class="case-reglage">
+              <input id="case-suit-branche" type="checkbox" checked>
+              <span>Prendre la couleur de sa branche<small id="aide-couleur">Sans couleur à elle, l'idée prend celle de son idée parente.</small></span>
+            </label>
           </section>
           <section class="section-panneau">
             <h3 class="sous-titre-panneau"><label for="champ-icone">Icône</label></h3>
@@ -107,7 +119,7 @@
       </div>
       <p id="message-relier" class="message-relier" role="status" hidden>Clique sur l'idée où arrive la flèche · Échap pour annuler</p>
       <input id="champ-texte" class="champ-texte" type="text" aria-label="Texte de l'idée" hidden>
-      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer · R : relier à une autre idée · H : réharmoniser · Suppr : supprimer · Ctrl+Z : annuler · Glisser : déplacer une idée ou la carte · Molette : zoomer</p>
+      <p class="aide">Double-clic : écrire dans une idée · Tab : idée enfant · Entrée : idée voisine · Échap : terminer · R : relier à une autre idée · H : réharmoniser · P : plier · Alt+↑/↓ : monter/descendre · Suppr : supprimer · Ctrl+Z : annuler · Glisser : déplacer une idée ou la carte · Molette : zoomer</p>
     </main>
   </div>
 </body>
