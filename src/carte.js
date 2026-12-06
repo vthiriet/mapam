@@ -349,7 +349,7 @@ export function supprimerRelation(carte, id) {
 //   - espacement : distance entre les idées (0,5 = compact, 1 = normal, 2 = aéré) ;
 //   - rangementAuto : réharmoniser toute la carte après chaque ajout ou suppression ;
 //   - branchesAffinees : les branches deviennent plus fines en s'éloignant du centre.
-export const REGLAGES_PAR_DEFAUT = { espacement: 1, rangementAuto: false, branchesAffinees: true };
+export const REGLAGES_PAR_DEFAUT = { espacement: 1, rangementAuto: true, branchesAffinees: true };
 
 // Les réglages d'une carte, complétés par les valeurs par défaut.
 export function reglagesDe(carte) {

@@ -58,11 +58,11 @@ test("quand le texte s'allonge, une idée de droite garde son bord gauche, une i
 
 test("les réglages ont des valeurs par défaut et sont gardés dans le fichier .mapam", () => {
   let carte = creerCarte();
-  assert.deepEqual(reglagesDe(carte), { espacement: 1, rangementAuto: false, branchesAffinees: true });
-  carte = modifierReglage(carte, "rangementAuto", true);
+  assert.deepEqual(reglagesDe(carte), { espacement: 1, rangementAuto: true, branchesAffinees: true });
+  carte = modifierReglage(carte, "rangementAuto", false);
   carte = modifierReglage(carte, "branchesAffinees", false);
   const relue = depuisFichier(versFichier(carte));
-  assert.equal(reglagesDe(relue).rangementAuto, true);
+  assert.equal(reglagesDe(relue).rangementAuto, false);
   assert.equal(reglagesDe(relue).branchesAffinees, false);
   assert.throws(() => modifierReglage(carte, "inconnu", 1));
 });
