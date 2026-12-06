@@ -103,3 +103,30 @@ export function positionApresChangement(avant, apres, parente) {
   else if (centreDe(avant).x < centreDe(parente).x) dx = -ecart; // à gauche : on garde le bord droit
   return { x: Math.round(apres.position.x + dx), y: apres.position.y };
 }
+
+// La forme d'une branche : une courbe douce (courbe de Bézier) qui part du bord de
+// l'idée parente tourné vers l'idée enfant, et arrive sur le bord de l'idée enfant
+// tourné vers l'idée parente. Si l'idée enfant est surtout à côté, la branche part
+// du bord droit ou gauche ; si elle est surtout au-dessus ou en dessous, du bord
+// du haut ou du bas. Renvoie 4 points : départ, deux points de contrôle, arrivée.
+export function pointsBranche(parente, enfant) {
+  const a = centreDe(parente);
+  const b = centreDe(enfant);
+  const la = largeurDe(parente);
+  const lb = largeurDe(enfant);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  // Les deux idées ne se recouvrent pas en largeur : la branche part sur le côté.
+  if (Math.abs(dx) >= (la + lb) / 2) {
+    const s = Math.sign(dx);
+    const x1 = a.x + (s * la) / 2;
+    const x2 = b.x - (s * lb) / 2;
+    const milieu = (x1 + x2) / 2;
+    return [{ x: x1, y: a.y }, { x: milieu, y: a.y }, { x: milieu, y: b.y }, { x: x2, y: b.y }];
+  }
+  const s = Math.sign(dy) || 1;
+  const y1 = a.y + (s * HAUTEUR_IDEE) / 2;
+  const y2 = b.y - (s * HAUTEUR_IDEE) / 2;
+  const milieu = (y1 + y2) / 2;
+  return [{ x: a.x, y: y1 }, { x: a.x, y: milieu }, { x: b.x, y: milieu }, { x: b.x, y: y2 }];
+}

@@ -3,7 +3,7 @@
 // et prévient main.js quand Valentin clique sur une idée.
 
 import { HAUTEUR_IDEE, trouverIdee, reglagesDe, couleurAffichee, idsCachees, nombreCachees } from "./carte.js";
-import { largeurDe, formeDe, centreDe } from "./geometrie.js";
+import { largeurDe, formeDe, centreDe, pointsBranche } from "./geometrie.js";
 
 const MARGE_POINTE = 6; // espace laissé entre la pointe d'une flèche et le bord de l'idée
 
@@ -19,31 +19,10 @@ function element(nom, attributs = {}) {
   return el;
 }
 
-// Calcule le tracé d'une branche : une courbe douce qui part du bord de l'idée
-// parente tourné vers l'idée enfant, et arrive sur le bord de l'idée enfant
-// tourné vers l'idée parente. Si l'idée enfant est surtout à côté, la branche
-// part du bord droit ou gauche ; si elle est surtout au-dessus ou en dessous,
-// elle part du bord du haut ou du bas.
+// Le tracé SVG d'une branche (sa forme est calculée dans geometrie.js).
 export function traceBranche(parente, enfant) {
-  const a = centreDe(parente);
-  const b = centreDe(enfant);
-  const la = largeurDe(parente);
-  const lb = largeurDe(enfant);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  // Les deux idées ne se recouvrent pas en largeur : la branche part sur le côté.
-  if (Math.abs(dx) >= (la + lb) / 2) {
-    const s = Math.sign(dx);
-    const x1 = a.x + (s * la) / 2;
-    const x2 = b.x - (s * lb) / 2;
-    const milieu = (x1 + x2) / 2;
-    return `M ${x1} ${a.y} C ${milieu} ${a.y}, ${milieu} ${b.y}, ${x2} ${b.y}`;
-  }
-  const s = Math.sign(dy) || 1;
-  const y1 = a.y + (s * HAUTEUR_IDEE) / 2;
-  const y2 = b.y - (s * HAUTEUR_IDEE) / 2;
-  const milieu = (y1 + y2) / 2;
-  return `M ${a.x} ${y1} C ${a.x} ${milieu}, ${b.x} ${milieu}, ${b.x} ${y2}`;
+  const [a, b, c, d] = pointsBranche(parente, enfant);
+  return `M ${a.x} ${a.y} C ${b.x} ${b.y}, ${c.x} ${c.y}, ${d.x} ${d.y}`;
 }
 
 // Épaisseur d'une branche selon sa profondeur (1 = elle part de l'idée centrale).

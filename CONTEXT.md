@@ -43,7 +43,7 @@ La façon dont les idées enfants d'une idée sont placées autour d'elle : « s
 *À éviter* : layout, mise en page, agencement
 
 **Réharmoniser** :
-Replacer proprement toute la descendance d'une idée selon les dispositions choisies : idées enfants à la même distance de leur idée parente, idées voisines régulièrement espacées, sans chevauchement. L'idée elle-même ne bouge pas, et on peut ensuite déplacer les idées librement.
+Replacer proprement toute la descendance d'une idée selon les dispositions choisies : idées enfants à la même distance de leur idée parente, idées voisines régulièrement espacées, sans chevauchement. L'idée elle-même ne bouge pas, et on peut ensuite déplacer les idées librement. Si le résultat chevauche le reste de la carte (idées qui se recouvrent, branche qui traverse une idée, branches qui se croisent), on réharmonise depuis l'idée parente, puis plus haut, jusqu'à ce qu'il n'y ait plus de chevauchement.
 *À éviter* : ranger, aligner, auto-layout
 
 **Idée pliée** :
