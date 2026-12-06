@@ -2,6 +2,32 @@
 
 Mapam est un outil personnel pour créer des cartes heuristiques (en arbre) et conceptuelles (en réseau), dans une seule et même carte. Il fonctionne dans le navigateur, sans serveur : les cartes restent sur ton ordinateur.
 
+**Version 1.0** · en ligne sur https://vthiriet.github.io/mapam/
+
+## Ce que Mapam sait faire
+
+- Une **bibliothèque** de toutes tes cartes : créer, ouvrir, supprimer, importer un fichier.
+- Des **idées** en arbre autour d'une idée centrale, placées automatiquement puis déplaçables à la souris.
+- Pour chaque idée : un **texte**, une **couleur**, une **icône** (emoji), une **note** et un **lien web**.
+- Des **relations** : des flèches en pointillés entre n'importe quelles idées, avec un libellé, que l'on peut inverser.
+- **Annuler / Rétablir** (Ctrl+Z, Ctrl+Y), enregistrement automatique dans le navigateur.
+- **Exporter** une carte dans un fichier `.mapam`, et la réimporter plus tard.
+- Se déplacer : glisser le fond, zoomer à la molette ou avec − et +, bouton « Recentrer ».
+
+## Raccourcis clavier
+
+| Touche | Effet |
+| --- | --- |
+| Double-clic ou F2 | écrire dans l'idée |
+| Tab | ajouter une idée enfant |
+| Entrée | ajouter une idée voisine |
+| Échap | terminer l'écriture |
+| Suppr | supprimer l'idée (ou la relation) sélectionnée |
+| R | relier l'idée sélectionnée à une autre |
+| Ctrl+Z / Ctrl+Y | annuler / rétablir |
+
+Tes cartes restent dans ton navigateur : pense à les **exporter** de temps en temps pour en garder une sauvegarde (si tu vides les données du navigateur, elles disparaissent).
+
 ## Ouvrir Mapam sur ton ordinateur
 
 Les navigateurs bloquent certains fichiers ouverts par un double-clic. Le plus simple est de lancer un petit serveur local :
@@ -24,6 +50,7 @@ Chaque ligne « ✔ » est un test réussi.
 
 - `CONTEXT.md` : le lexique du projet (le sens précis de chaque mot).
 - `docs/adr/` : les décisions importantes et leurs raisons.
+- `docs/parcours-de-test.md` : le parcours de test à refaire à la main avant chaque version.
 - `src/` : le code de Mapam ; `src/carte.js` est le cœur de la carte.
 - `tests/` : les tests automatiques.
 - `styles/tokens.css` : les couleurs, la police et les arrondis (piste « Herbier »).

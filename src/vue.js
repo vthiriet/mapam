@@ -58,3 +58,20 @@ export function zoomer(vue, facteur, point) {
 export function glisser(vue, dx, dy) {
   return { ...vue, x: vue.x - dx / vue.echelle, y: vue.y - dy / vue.echelle };
 }
+
+// Fait glisser la vue juste ce qu'il faut pour qu'un rectangle de la carte
+// ({ x, y, largeur, hauteur }) soit visible dans une partie de l'écran
+// ({ gauche, haut, droite, bas }, en pixels). S'il est déjà visible, la vue ne bouge pas.
+export function vueQuiMontre(vue, rectangle, zone) {
+  const gauche = (rectangle.x - vue.x) * vue.echelle;
+  const haut = (rectangle.y - vue.y) * vue.echelle;
+  const droite = gauche + rectangle.largeur * vue.echelle;
+  const bas = haut + rectangle.hauteur * vue.echelle;
+  let dx = 0;
+  let dy = 0;
+  if (droite > zone.droite) dx = zone.droite - droite;
+  if (gauche + dx < zone.gauche) dx = zone.gauche - gauche;
+  if (bas > zone.bas) dy = zone.bas - bas;
+  if (haut + dy < zone.haut) dy = zone.haut - haut;
+  return dx === 0 && dy === 0 ? vue : glisser(vue, dx, dy);
+}
